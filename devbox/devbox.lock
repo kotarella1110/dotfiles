@@ -439,116 +439,151 @@
         }
       }
     },
-    "ffmpeg@latest": {
-      "last_modified": "2026-12-24T13:03:40Z",
-      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2#ffmpeg",
+    "ffmpeg@4.4.3": {
+      "last_modified": "2023-03-25T16:57:14Z",
+      "resolved": "github:NixOS/nixpkgs/c49c81e1f08923bf273871e9d2e88fd7042ae381#ffmpeg",
       "source": "devbox-search",
-      "version": "9.1",
+      "version": "4.4.3",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/8c36wgzzrx1xpcqqvs27fm6y0w1kb9g6-ffmpeg-9.1-bin",
+              "path": "/nix/store/rglm0hkjja16gnjk1mma2rjwm864p6pg-ffmpeg-4.4.3-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/z116w04xp0717hjiczlkb7mxzwhjxs7y-ffmpeg-9.1-man",
+              "path": "/nix/store/1ar001ryxyqvqwix019zngsrnav037dv-ffmpeg-4.4.3-man",
               "default": true
             },
             {
+              "name": "out",
+              "path": "/nix/store/f5ksibksrmv8diwcwz2sj8mji1davdn9-ffmpeg-4.4.3"
+            },
+            {
               "name": "data",
-              "path": "/nix/store/r9v5hi9qzv2mq0sfn0k91i8dvaj2s2gf-ffmpeg-9.1-data"
+              "path": "/nix/store/rrxb4jj743hjfs8h6p6h9c3dvi498im9-ffmpeg-4.4.3-data"
             },
             {
               "name": "dev",
-              "path": "/nix/store/40jzyppi3x582ii5s1g5ip4xk0xg6rc3-ffmpeg-9.1-dev"
+              "path": "/nix/store/w3kiwzva98hzp2mglpfbnjsh9f00i7pn-ffmpeg-4.4.3-dev"
             },
             {
               "name": "doc",
-              "path": "/nix/store/h5ixp9d12f0s2807cvmnamgywqmfl16h-ffmpeg-9.1-doc"
+              "path": "/nix/store/wbv58z1dvmfkia24grn0p2zy6g6mansy-ffmpeg-4.4.3-doc"
             },
             {
               "name": "lib",
-              "path": "/nix/store/vvscmx6bwaxn6knczfik2cw836kc6kjc-ffmpeg-9.1-lib"
-            },
-            {
-              "name": "out",
-              "path": "/nix/store/ip9w63ckxx465imf19qw5dnbisiqbi4h-ffmpeg-9.1"
+              "path": "/nix/store/b5va2gqxmci1b5z82p6glvmq976783vh-ffmpeg-4.4.3-lib"
             }
           ],
-          "store_path": "/nix/store/8c36wgzzrx1xpcqqvs27fm6y0w1kb9g6-ffmpeg-9.1-bin"
+          "store_path": "/nix/store/rglm0hkjja16gnjk1mma2rjwm864p6pg-ffmpeg-4.4.3-bin"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/zvx5yfv17fj176kfs2zkgh6dj2cwqrk2-ffmpeg-9.1-bin",
+              "path": "/nix/store/yki0nqdganga2nvnp48kn7vr2d1px7im-ffmpeg-4.4.3-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/gz20apmajdjg47h5b8r2d7frbshp7kzm-ffmpeg-9.1-man",
+              "path": "/nix/store/1srk1kcccfki85wq2mlkfjdfvrcid481-ffmpeg-4.4.3-man",
+              "default": true
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/zpgf86hvjjwx5hjkjaip59b2pnizlajr-ffmpeg-4.4.3-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/0g6y3ixi7hp3kn431ricssjjqq2z0kx9-ffmpeg-4.4.3"
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/rfwizk32n9c3b3fd36s6bpbcwcgky8n2-ffmpeg-4.4.3-data"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/sj9h6h3jscvghr1x0qb5d3khm8yh4fih-ffmpeg-4.4.3-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/3i3j0p52irvzrsfaf8qwp2rkfkwwms0v-ffmpeg-4.4.3-doc"
+            }
+          ],
+          "store_path": "/nix/store/yki0nqdganga2nvnp48kn7vr2d1px7im-ffmpeg-4.4.3-bin"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/jahka3f2h3dhmv51fwv8vbnc2pkp6cl4-ffmpeg-4.4.3-bin",
+              "default": true
+            },
+            {
+              "name": "man",
+              "path": "/nix/store/d2xl7sfby7l8wjil6zqsr5qrlsr4j7cd-ffmpeg-4.4.3-man",
               "default": true
             },
             {
               "name": "data",
-              "path": "/nix/store/l2yl3w43ln1g4rdn2plkv2bb1fc9b7l2-ffmpeg-9.1-data"
+              "path": "/nix/store/k3vvilgj99pw6qrrwp9wxr3nhny2cxh6-ffmpeg-4.4.3-data"
             },
             {
               "name": "dev",
-              "path": "/nix/store/hnr6y1h7w7rc20ayvzailpwrnf7nac8w-ffmpeg-9.1-dev"
+              "path": "/nix/store/0yx1zs8qsmgjizdxban98ix9qnw7vs21-ffmpeg-4.4.3-dev"
             },
             {
               "name": "doc",
-              "path": "/nix/store/gin4d6r8d2j651qz86mqjirkpp4w2pw9-ffmpeg-9.1-doc"
+              "path": "/nix/store/dmcxgfdj49cyqa667a0x6n78r52q4v4z-ffmpeg-4.4.3-doc"
             },
             {
               "name": "lib",
-              "path": "/nix/store/k9sprnyyyx1rhxj7qwamsy9gzid2nyhk-ffmpeg-9.1-lib"
+              "path": "/nix/store/f9yif1mj59vr2h98k29cl7ad4kaylbac-ffmpeg-4.4.3-lib"
             },
             {
               "name": "out",
-              "path": "/nix/store/m98qm8p6qw79vvw1kffzrfp7h4smgdw0-ffmpeg-9.1"
+              "path": "/nix/store/apb9zv6grkwfnxk1mmpfvdyn3gwxbhc4-ffmpeg-4.4.3"
             }
           ],
-          "store_path": "/nix/store/zvx5yfv17fj176kfs2zkgh6dj2cwqrk2-ffmpeg-9.1-bin"
+          "store_path": "/nix/store/jahka3f2h3dhmv51fwv8vbnc2pkp6cl4-ffmpeg-4.4.3-bin"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "bin",
-              "path": "/nix/store/gpgklgmijk9gykwpbv1fwn4cr8a10g5d-ffmpeg-9.1-bin",
+              "path": "/nix/store/f5kl9sj0i07p0rvvnws9j3sj811iky2b-ffmpeg-4.4.3-bin",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/6lbn899xklf7zdjsajzj45zn3ygl0j8j-ffmpeg-9.1-man",
+              "path": "/nix/store/c3qa1yiz934rx9g7wsdki280ibhvrbaw-ffmpeg-4.4.3-man",
               "default": true
             },
             {
-              "name": "data",
-              "path": "/nix/store/myyg4pmlqlvwzw86vhbrv4wx0kjjx9ba-ffmpeg-9.1-data"
-            },
-            {
-              "name": "dev",
-              "path": "/nix/store/6n9rnf238b1vv3vqx085agn97gl6r10v-ffmpeg-9.1-dev"
-            },
-            {
-              "name": "doc",
-              "path": "/nix/store/0nlzd6m763qsdn0nzmaq3x5qckh0cr1c-ffmpeg-9.1-doc"
-            },
-            {
               "name": "lib",
-              "path": "/nix/store/lv544j2v679j45lsdscdyg5ik2fglm6a-ffmpeg-9.1-lib"
+              "path": "/nix/store/y99qzpi53cf8p6allary1nad3jrjh158-ffmpeg-4.4.3-lib"
             },
             {
               "name": "out",
-              "path": "/nix/store/pbwgisrlms98j9209xxv7dwj4s0nw1ai-ffmpeg-9.1"
+              "path": "/nix/store/yfbv3lrwy0vl4lkvm2q4nkw94ppvavbq-ffmpeg-4.4.3"
+            },
+            {
+              "name": "data",
+              "path": "/nix/store/375ckz2xr1fy4zzdnbfjpn06l452a0bp-ffmpeg-4.4.3-data"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/x41zw16c6lgrrnxg1309irgicnkb8fsf-ffmpeg-4.4.3-dev"
+            },
+            {
+              "name": "doc",
+              "path": "/nix/store/8lsg0wpxgl3ihw4p4nsgm21lk83myv9x-ffmpeg-4.4.3-doc"
             }
           ],
-          "store_path": "/nix/store/gpgklgmijk9gykwpbv1fwn4cr8a10g5d-ffmpeg-9.1-bin"
+          "store_path": "/nix/store/f5kl9sj0i07p0rvvnws9j3sj811iky2b-ffmpeg-4.4.3-bin"
         }
       }
     },

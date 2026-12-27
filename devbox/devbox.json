@@ -14,7 +14,7 @@
     "cmake@latest",
     "cocoapods@latest",
     "php84Packages.composer@latest",
-    "ffmpeg@latest",
+    "ffmpeg@4.4.3",
     "delta@latest",
     "git-filter-repo@latest",
     "htmlq@latest",
