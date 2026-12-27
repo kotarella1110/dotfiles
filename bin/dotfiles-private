@@ -46,9 +46,10 @@ record() {
 }
 
 cmd_backup() {
-  local entry title path copy count
+  local entry title path count
   mkdir -p "$(dirname "$state")"
   touch "$state"
+  # Global, not local: the EXIT trap runs after this function has returned.
   copy="$(mktemp)"
   trap 'rm -f "$copy"' EXIT
   for entry in "${files[@]}"; do
