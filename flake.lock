@@ -1,0 +1,266 @@
+{
+  "nodes": {
+    "claude-plugin-cloudflare": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794310893,
+        "narHash": "sha256-m/2XzXQ6/gGzeWrdFsnUy7OjHAvKb+a0Q4NjZ868Bdc=",
+        "owner": "cloudflare",
+        "repo": "skills",
+        "rev": "cbf893b954222276bf1af57e5f23379231e0efb9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cloudflare",
+        "repo": "skills",
+        "rev": "cbf893b954222276bf1af57e5f23379231e0efb9",
+        "type": "github"
+      }
+    },
+    "claude-plugin-crit": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798122515,
+        "narHash": "sha256-J9upebqg2+O39H0WhBZXQa89eP5Y5S26LUNK5bpXKzQ=",
+        "owner": "tomasz-tomczyk",
+        "repo": "crit",
+        "rev": "357ff035cd32525e4b40dca4c8af1568f5800579",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tomasz-tomczyk",
+        "repo": "crit",
+        "type": "github"
+      }
+    },
+    "claude-plugin-datadog": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793639128,
+        "narHash": "sha256-VNXiWFBCl7HjJ1ZN7B1eh1C53ZiX9fPkdtWeoOIEpfE=",
+        "owner": "datadog-labs",
+        "repo": "claude-code-plugin",
+        "rev": "a1603119c813f528b2d925a0ccadd73bf930550b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "datadog-labs",
+        "repo": "claude-code-plugin",
+        "rev": "a1603119c813f528b2d925a0ccadd73bf930550b",
+        "type": "github"
+      }
+    },
+    "claude-plugin-figma": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794992436,
+        "narHash": "sha256-0iC+dQfYw8xre53PvQa2d54SpHwEnMSm6ANQN0wtNs8=",
+        "owner": "figma",
+        "repo": "mcp-server-guide",
+        "rev": "43a06ff1738935ad5c3d9b0437b5373aaf45cdc3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "figma",
+        "repo": "mcp-server-guide",
+        "rev": "43a06ff1738935ad5c3d9b0437b5373aaf45cdc3",
+        "type": "github"
+      }
+    },
+    "claude-plugin-i-have-adhd": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796882999,
+        "narHash": "sha256-CflypQ4xAqRdxFW9/PaPawlDcl1r80Se/qdPxitKbB8=",
+        "owner": "ayghri",
+        "repo": "i-have-adhd",
+        "rev": "658a9d0ff51e087300d864d8fa3569426337f997",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ayghri",
+        "repo": "i-have-adhd",
+        "type": "github"
+      }
+    },
+    "claude-plugin-linkify": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797751459,
+        "narHash": "sha256-LdSHGfWnKqBMCttqWG1Gm+sq4PhUEvYDWSeNX4kVyW8=",
+        "owner": "babarot",
+        "repo": "claude-linkify",
+        "rev": "88ad3f801aa17f46259a6be2e1245f96bbf65674",
+        "type": "github"
+      },
+      "original": {
+        "owner": "babarot",
+        "repo": "claude-linkify",
+        "type": "github"
+      }
+    },
+    "claude-plugin-mattpocock": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798036231,
+        "narHash": "sha256-UxnLdzz4tYBNmHkEO561veiUpxpR4iMlgHQL5dLLuTw=",
+        "owner": "mattpocock",
+        "repo": "skills",
+        "rev": "688f28b1fffc493a91d0d92f4a41ec1a8a853194",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattpocock",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
+    "claude-plugin-vercel": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795439270,
+        "narHash": "sha256-icJH9lvqBY30wDPIyZQ1fdB8AVmFr42bwaZHLyOF7Nw=",
+        "owner": "vercel",
+        "repo": "vercel-plugin",
+        "rev": "50af4780eed8b2f69bc2290d20c670744f1e739c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vercel",
+        "repo": "vercel-plugin",
+        "rev": "50af4780eed8b2f69bc2290d20c670744f1e739c",
+        "type": "github"
+      }
+    },
+    "claude-plugins-official": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797625748,
+        "narHash": "sha256-URuxIAZKCaFV7MkCvO2aEQgp2JZGwfwFx2S6+on+L1Y=",
+        "owner": "anthropics",
+        "repo": "claude-plugins-official",
+        "rev": "c9308d8f85c0dd11919e9c9620743e5246980241",
+        "type": "github"
+      },
+      "original": {
+        "owner": "anthropics",
+        "repo": "claude-plugins-official",
+        "type": "github"
+      }
+    },
+    "home-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798249372,
+        "narHash": "sha256-yM6W4sQ/zq3zhPxuGWHf+3YWEmdH2kLDiOzrBLToFt4=",
+        "owner": "nix-community",
+        "repo": "home-manager",
+        "rev": "b6cc56a63aff4bbf35f9b147820d3ff55a4acdce",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "master",
+        "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "nix-darwin": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798120042,
+        "narHash": "sha256-OF24AGNBAzo46raRPbYagAlIXutoG8zq9kwn0zvukt0=",
+        "owner": "nix-darwin",
+        "repo": "nix-darwin",
+        "rev": "01dde221faa09bec1d8a34520c7dfba645eacb13",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-darwin",
+        "ref": "master",
+        "repo": "nix-darwin",
+        "type": "github"
+      }
+    },
+    "nix-vscode-extensions": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798347998,
+        "narHash": "sha256-86DxmVBLiJHEIAh3xlkRISd0mpIxIc6DCr1J+x9ghS0=",
+        "owner": "nix-community",
+        "repo": "nix-vscode-extensions",
+        "rev": "9a8a19b51402748a4fd57165768586f719cf1e4e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nix-vscode-extensions",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1798263493,
+        "narHash": "sha256-Xzd94Vb2UCVgPn2bCJ3LAsga+oRiIb8/d8sUdNqcZNY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "dc6ea0273c338051f4e9a3cbfc6f6525e1a04aa0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "claude-plugin-cloudflare": "claude-plugin-cloudflare",
+        "claude-plugin-crit": "claude-plugin-crit",
+        "claude-plugin-datadog": "claude-plugin-datadog",
+        "claude-plugin-figma": "claude-plugin-figma",
+        "claude-plugin-i-have-adhd": "claude-plugin-i-have-adhd",
+        "claude-plugin-linkify": "claude-plugin-linkify",
+        "claude-plugin-mattpocock": "claude-plugin-mattpocock",
+        "claude-plugin-vercel": "claude-plugin-vercel",
+        "claude-plugins-official": "claude-plugins-official",
+        "home-manager": "home-manager",
+        "nix-darwin": "nix-darwin",
+        "nix-vscode-extensions": "nix-vscode-extensions",
+        "nixpkgs": "nixpkgs",
+        "vercel-labs-skills": "vercel-labs-skills"
+      }
+    },
+    "vercel-labs-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798007125,
+        "narHash": "sha256-KCy9dgiBi7Bi0sVlEYSzTZhrKg3Ign34QrLUkM1PJZs=",
+        "owner": "vercel-labs",
+        "repo": "skills",
+        "rev": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vercel-labs",
+        "repo": "skills",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
