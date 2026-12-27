@@ -1,0 +1,188 @@
+# Brings this Mac, the dotfiles repository and its remote back in line. DOTFILES and HOST are set by nix/darwin.nix.
+# Writing commit messages and deciding what may be published are left to whoever runs it, person or agent.
+
+usage() {
+  cat <<EOF
+使い方: dotfiles-sync [status | pull | push [--yes] | update]
+
+  （なし）   pull、dotfiles-doctor、status の順に実行し、非公開のファイルを 1Password に保存し、コミットしていない変更が
+             無ければ push する
+  status     コミットしていない変更・push していないコミット・リモートにだけあるコミット・1Password に保存していない
+             非公開のファイルを数える。ずれがあれば終了コード 1
+  pull       リモートの変更を取り込み、devbox・mise に反映する。適用が要るときはそのコマンドを出す。devbox.lock に、
+             このリポジトリに入ってから 7 日たっていないパッケージがあれば、devbox には反映しない（flake は適用が止める）
+  push       main ブランチのコミットを、確認を取ってから push する。--yes で確認を飛ばす
+  update     flake.lock・devbox・mise をまとめて最新にし、ビルドして何が変わるかを出す。自分で上げたので、7 日待たずに
+             適用できる。Homebrew で新しい版が出ているものも出す
+EOF
+}
+
+SWITCH="適用が要る: nh darwin switch \"$DOTFILES\" -H $HOST"
+
+repo() { git -C "$DOTFILES" "$@"; }
+has_upstream() { repo rev-parse --verify --quiet '@{upstream}' >/dev/null; }
+
+cmd_status() {
+  local changed unpushed=0 unpulled=0 untracked=0
+  changed=$(repo status --porcelain | wc -l | tr -d ' ')
+  if ! has_upstream; then
+    echo "このブランチ（$(repo branch --show-current)）はリモートのブランチを追っていない: git -C \"\$DOTFILES\" branch -u origin/main"
+    untracked=1
+  else
+    unpushed=$(repo rev-list --count '@{upstream}..HEAD')
+    unpulled=$(repo rev-list --count 'HEAD..@{upstream}')
+    # The counts above are as of the last fetch. The Claude Code hook calls this at every session start and must not
+    # wait on the network, so it has the fetch run in the background for next time.
+    if [[ ${1:-} == --fetch-later ]]; then
+      # Never prompts: nobody sees a password prompt or a host key question from here, and it would hang.
+      GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND='ssh -o BatchMode=yes -o ConnectTimeout=10' \
+        nohup timeout 60 git -C "$DOTFILES" fetch --quiet >/dev/null 2>&1 &
+    fi
+  fi
+  if ((changed > 0)); then echo "コミットしていない変更が ${changed} 件"; fi
+  if ((unpushed > 0)); then echo "push していないコミットが ${unpushed} 件"; fi
+  if ((unpulled > 0)); then echo "リモートにだけあるコミットが ${unpulled} 件"; fi
+  local private=0 held
+  dotfiles-private status || private=1
+  if ! held=$(bash "$HOME/.claude/hooks/sync-private-settings.sh" --pending 2>/dev/null); then
+    echo "Claude Code の settings.json に足された、フック・許可などの設定が保留になっている（確かめて、残すなら"
+    echo "  bash ~/.claude/hooks/sync-private-settings.sh --accept、捨てるなら --reject）:"
+    awk '{ print "    " $0 }' <<<"$held"
+    private=1
+  fi
+  ((changed + unpushed + unpulled + untracked + private == 0))
+}
+
+cmd_pull() {
+  if ! has_upstream; then
+    echo "追跡するリモートのブランチが無いので、取り込まない"
+    return 0
+  fi
+  repo fetch --quiet
+  if (($(repo rev-list --count 'HEAD..@{upstream}') == 0)); then
+    echo "リモートに新しいコミットは無い"
+    return 0
+  fi
+
+  # Rebases onto the commit fetched above rather than pulling, which would fetch again and could bring in more.
+  local before target changes
+  before=$(repo rev-parse HEAD)
+  target=$(repo rev-parse '@{upstream}')
+  if ! repo rebase --autostash --quiet "$target"; then
+    echo "衝突で止まった。直して git -C \"$DOTFILES\" rebase --continue するか、git -C \"$DOTFILES\" rebase --abort で戻す" >&2
+    return 1
+  fi
+  echo "取り込んだコミット:"
+  repo log --format='  %h %s' "$before..HEAD"
+  changes=$(repo diff --name-status "$before" HEAD)
+
+  if grep -qE $'\tdevbox/' <<<"$changes"; then install_devbox "$before"; fi
+  if grep -qE $'\tmise/' <<<"$changes"; then mise install; fi
+  # Files linked into the working tree take effect at once; Nix files, files the switch copies into the store, and files
+  # added or removed (whose links only a switch creates or deletes), need a switch.
+  if grep -qE $'^[ADR]|\t(flake\\.(nix|lock)|nix/|bin/|claude/(settings\\.json|jq/|hooks/sync-private-settings\\.sh))' <<<"$changes"; then
+    nh darwin build "$DOTFILES" -H "$HOST"
+    echo "$SWITCH"
+  fi
+}
+
+# devbox installs outside the switch, so the wait that the switch applies to flake inputs is applied here.
+install_devbox() {
+  local young
+  if ! young=$(dotfiles-lock-age devbox <(repo show "$1:devbox/devbox.lock" 2>/dev/null || echo '{}') \
+    "$DOTFILES/devbox/devbox.lock"); then
+    echo "このリポジトリに入ってから 7 日たっていない devbox のパッケージがあるので、まだ入れない:"
+    echo "$young"
+    echo "待ってから devbox global install する"
+    return 0
+  fi
+  devbox global install
+}
+
+# Takes every source to its newest version at once. Routine updates come as pull requests that wait for releases to
+# age; this is for when that is not wanted, so it says what changed and leaves applying to the caller.
+cmd_update() {
+  (cd "$DOTFILES" && nix flake update)
+  devbox global update
+  # Only exact versions are bumped: a major-only request such as node "26" is kept to updates within that major.
+  local exact
+  mapfile -t exact < <(cd "$HOME" && mise ls --global --json |
+    jq -r 'to_entries[] | select(any(.value[]; .requested_version // "" | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))) | .key')
+  (cd "$HOME" && mise upgrade)
+  if ((${#exact[@]} > 0)); then (cd "$HOME" && mise upgrade --bump "${exact[@]}"); fi
+  # Taken to the newest on purpose, so the wait for entries new to this repository does not apply to them.
+  dotfiles-lock-age allow "$DOTFILES/flake.lock"
+  dotfiles-lock-age allow "$DOTFILES/devbox/devbox.lock"
+
+  echo
+  echo "変わった宣言:"
+  repo diff --stat
+  echo
+  echo "Homebrew で新しい版が出ているもの（自分で更新するアプリも含む。上げるなら brew upgrade）:"
+  brew outdated --greedy || true
+  echo
+  nh darwin build "$DOTFILES" -H "$HOST"
+  echo "$SWITCH"
+}
+
+cmd_push() {
+  local branch
+  branch=$(repo branch --show-current)
+  if [[ $branch != main ]]; then
+    echo "push するのは main ブランチだけ（今は ${branch}）" >&2
+    return 1
+  fi
+  if ! has_upstream; then
+    echo "main が追跡するリモートのブランチが無い。初めてなら git -C \"$DOTFILES\" push -u origin main" >&2
+    return 1
+  fi
+  repo fetch --quiet
+  if (($(repo rev-list --count 'HEAD..@{upstream}') > 0)); then
+    echo "リモートが先に進んでいる。先に dotfiles-sync pull" >&2
+    return 1
+  fi
+  if (($(repo rev-list --count '@{upstream}..HEAD') == 0)); then
+    echo "push するコミットは無い"
+    return 0
+  fi
+
+  echo "push するコミット:"
+  repo log --format='  %h %s' '@{upstream}..HEAD'
+  if [[ ${1:-} != --yes ]]; then
+    if [[ ! -t 0 ]]; then
+      echo "確かめてから --yes を付けて実行する" >&2
+      return 1
+    fi
+    local answer
+    read -r -p "push する？ [y/N] " answer
+    [[ $answer == y ]] || return 1
+  fi
+  repo push --quiet
+}
+
+case "${1:-}" in
+  status) shift && cmd_status "$@" ;;
+  pull) cmd_pull ;;
+  push) shift && cmd_push "$@" ;;
+  update) cmd_update ;;
+  "")
+    cmd_pull
+    echo
+    dotfiles-doctor || true
+    echo
+    if cmd_status; then
+      echo "ずれは無い"
+      exit 0
+    fi
+    if ! dotfiles-private status >/dev/null; then
+      dotfiles-private backup
+    fi
+    if [[ -n $(repo status --porcelain) ]]; then
+      echo "コミットしてから dotfiles-sync push"
+      exit 1
+    else
+      cmd_push
+    fi
+    ;;
+  *) usage && exit 2 ;;
+esac

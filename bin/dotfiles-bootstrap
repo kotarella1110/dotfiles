@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Sets up a new Mac in one command, before git, Nix or an SSH key exist:
+#   bash <(curl -fsSL https://raw.githubusercontent.com/kotarella1110/dotfiles/main/bin/dotfiles-bootstrap)
+# Run that way, it clones this repository over HTTPS (the SSH key comes from 1Password, which this script installs) and
+# runs the clone's copy. Each step is skipped when already done, so it can be run again after a failure.
+# Unlike the other commands in bin/, it runs before Nix exists, so it is not packaged by Nix.
+set -euo pipefail
+
+repo=https://github.com/kotarella1110/dotfiles.git
+host=${1:-}
+
+step() { printf '\n== %s\n' "$1"; }
+# /dev/tty, not stdin: run as `curl ... | bash`, stdin is the script itself.
+wait_for() {
+  echo "$1"
+  read -r -p "終わったら Enter: " _ </dev/tty
+}
+
+step "Command Line Tools（git など）"
+if ! xcode-select -p >/dev/null 2>&1; then
+  xcode-select --install
+  wait_for "表示された画面でインストールする"
+fi
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]:-}")/.." 2>/dev/null && pwd || true)
+if [[ ! -f $here/flake.nix || ! -d $here/.git ]]; then
+  step "このリポジトリを clone する"
+  dotfiles=${DOTFILES:-$HOME/.dotfiles}
+  if [[ $dotfiles != "$HOME"/* ]]; then
+    echo "DOTFILES はホームの下を指す（今は $dotfiles）" >&2
+    exit 1
+  fi
+  [[ -d $dotfiles/.git ]] || git clone --branch main "$repo" "$dotfiles"
+  exec bash "$dotfiles/bin/dotfiles-bootstrap" "$@" </dev/tty
+fi
+dotfiles=$here
+cd "$dotfiles"
+
+step "Homebrew（GUI アプリに使う）"
+if [[ ! -x /opt/homebrew/bin/brew ]]; then
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
+step "Nix（nix-darwin が勧める Lix）"
+if [[ ! -e /nix/var/nix/profiles/default/bin/nix ]]; then
+  curl -sSf -L https://install.lix.systems/lix | sh -s -- install
+fi
+export PATH="/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/opt/homebrew/bin:$PATH"
+nix=(nix --extra-experimental-features 'nix-command flakes')
+
+step "flake.nix の hosts"
+user=$(id -un)
+path=${dotfiles#"$HOME"/}
+if [[ -z $host ]]; then
+  # The entry already written for this user and clone location, such as one for a Mac being set up again.
+  host=$("${nix[@]}" eval --raw --impure --expr "
+    let hosts = (builtins.getFlake \"git+file://$dotfiles\").darwinConfigurations;
+        matching = builtins.filter
+          (n: hosts.\${n}.config.home-manager.users.\"$user\".home.sessionVariables.DOTFILES or \"\" == \"$dotfiles\")
+          (builtins.attrNames hosts);
+    in if matching == [ ] then \"\" else builtins.head matching")
+fi
+# Asked rather than taken from the Mac's own name, which often holds the owner's first name: it is committed to a public
+# repository.
+model=$(system_profiler SPHardwareDataType 2>/dev/null | awk -F': ' '/Model Name/ { print tolower($2) }' | tr ' ' '-')
+while [[ -z $host ]]; do
+  read -r -p "この Mac の名前（flake.nix に書いて公開する。英小文字・数字・-）[${model:-mac}]: " host </dev/tty
+  host=${host:-${model:-mac}}
+  if [[ ! $host =~ ^[a-z][a-z0-9-]*$ ]]; then
+    echo "英小文字で始め、英小文字・数字・- だけにする" >&2
+    host=
+  elif "${nix[@]}" eval ".#darwinConfigurations" --apply "c: c ? \"$host\"" | grep -q true; then
+    echo "$host はほかの Mac が使っている" >&2
+    host=
+  fi
+done
+if ! "${nix[@]}" eval ".#darwinConfigurations" --apply "c: c ? \"$host\"" | grep -q true; then
+  echo "$host を足す（ユーザー名 $user、clone した場所 $path）"
+  awk -v host="$host" -v user="$user" -v path="$path" '
+    { print }
+    /^      hosts = \{$/ {
+      printf "        %s = {\n          username = \"%s\";\n          dotfiles = \"%s\";\n", host, user, path
+      printf "          module = ./nix/hosts/%s.nix;\n        };\n", host
+    }' flake.nix >flake.nix.new
+  mv flake.nix.new flake.nix
+  [[ -e nix/hosts/$host.nix ]] || cp nix/hosts/mac.nix "nix/hosts/$host.nix"
+  git add flake.nix "nix/hosts/$host.nix"
+fi
+echo "この Mac: $host"
+
+step "適用（1 回目）"
+# The Nix installer wrote its own nix.conf; nix-darwin stops on one it does not know, so it is set aside as nix-darwin
+# would set aside one it knows.
+if [[ -e /etc/nix/nix.conf && ! -L /etc/nix/nix.conf && ! -e /etc/nix/nix.conf.before-nix-darwin ]]; then
+  sudo mv /etc/nix/nix.conf /etc/nix/nix.conf.before-nix-darwin
+fi
+"${nix[@]}" build ".#darwinConfigurations.$host.system"
+sudo ./result/sw/bin/darwin-rebuild switch --flake ".#$host"
+
+step "1Password"
+open -a 1Password
+wait_for "サインインし、設定の「開発者」で「SSH agent を使う」と「1Password CLI と連携する」を有効にする（コミットの署名と SSH の鍵に使う）"
+
+step "公開しないファイルを 1Password から取り出す"
+dotfiles-private restore
+
+step "適用（2 回目。取り出した Claude Code の設定を重ねる）"
+sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ".#$host"
+
+step "devbox のコマンドと mise の言語"
+zsh -lc 'devbox global install && mise install'
+
+step "リモートを SSH に切り替える"
+url=$(git remote get-url origin)
+if [[ $url == https://github.com/* ]]; then
+  git remote set-url origin "git@github.com:${url#https://github.com/}"
+fi
+git remote get-url origin
+
+step "手で行うこと"
+cat <<'EOF'
+- Karabiner-Elements を起動し、ドライバと入力監視を許可する（macOS の決まりで手で許可する）
+- ログイン：gh auth login、Claude Code（claude を起動）、Docker Desktop など
+- hosts に足したときは、その変更をコミットして push する（dotfiles-sync）
+EOF

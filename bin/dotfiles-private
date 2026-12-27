@@ -1,0 +1,107 @@
+# Keeps the files that must not be in the public repository in 1Password, as documents in DOTFILES_OP_VAULT (the
+# Private vault by default), so that a new Mac can get them back. DOTFILES is set by nix/darwin.nix.
+
+usage() {
+  cat <<EOF
+使い方: dotfiles-private [status | backup | restore]
+
+  status    1Password に保存したあとに変わったファイルを出す。変わっていれば終了コード 1
+  backup    ファイルを 1Password に保存する（無ければ作り、あれば上書きする）
+  restore   1Password からファイルを取り出す。手元にあるファイルは上書きしない
+EOF
+}
+
+# Title in 1Password, and where the file lives on the Mac.
+files=(
+  "dotfiles: claude settings.private.json|$HOME/.claude/settings.private.json"
+  "dotfiles: private-words|${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/private-words"
+)
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/private-backup"
+vault=(--vault "${DOTFILES_OP_VAULT:-Private}")
+
+checksum() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
+cmd_status() {
+  local entry title path changed=0
+  for entry in "${files[@]}"; do
+    title=${entry%%|*} path=${entry#*|}
+    [[ -f $path ]] || continue
+    if [[ $(checksum "$path") != $(grep -F "$title|" "$state" 2>/dev/null | cut -d'|' -f2) ]]; then
+      echo "1Password に保存していない変更がある: ${path/#$HOME/~}"
+      changed=1
+    fi
+  done
+  ((changed == 0))
+}
+
+# How many documents in the vault have this title. A failure of op (signed out, no connection) stops the script
+# rather than reading as none, which would create a second document.
+count_documents() {
+  op item list --categories Document "${vault[@]}" --format json | jq --arg title "$1" '[.[] | select(.title == $title)] | length'
+}
+
+record() {
+  { grep -vF "$1|" "$state" || true; echo "$1|$2"; } > "$state.new"
+  mv "$state.new" "$state"
+}
+
+cmd_backup() {
+  local entry title path copy count
+  mkdir -p "$(dirname "$state")"
+  touch "$state"
+  copy="$(mktemp)"
+  trap 'rm -f "$copy"' EXIT
+  for entry in "${files[@]}"; do
+    title=${entry%%|*} path=${entry#*|}
+    [[ -f $path ]] || continue
+    # Uploads and records one copy, so a write to the file meanwhile shows up as unsaved rather than as saved.
+    cp "$path" "$copy"
+    if [[ $path == *.json ]] && ! jq -e 'type == "object"' "$copy" >/dev/null 2>&1; then
+      echo "JSON として読めないので保存しない: ${path/#$HOME/~}" >&2
+      exit 1
+    fi
+    count=$(count_documents "$title")
+    case $count in
+      0) op document create "$copy" --title "$title" --file-name "$(basename "$path")" "${vault[@]}" >/dev/null ;;
+      1) op document edit "$title" "$copy" --file-name "$(basename "$path")" "${vault[@]}" >/dev/null ;;
+      *)
+        echo "1Password に「$title」が ${count} 件あるので保存しない。1 件にまとめてからやり直す" >&2
+        exit 1
+        ;;
+    esac
+    record "$title" "$(checksum "$copy")"
+    echo "保存した: ${path/#$HOME/~}"
+  done
+}
+
+cmd_restore() {
+  local entry title path tmp
+  mkdir -p "$(dirname "$state")"
+  touch "$state"
+  for entry in "${files[@]}"; do
+    title=${entry%%|*} path=${entry#*|}
+    if [[ -f $path ]]; then
+      echo "手元にあるので取り出さない: ${path/#$HOME/~}"
+      continue
+    fi
+    mkdir -p "$(dirname "$path")"
+    # Taken into a private temporary file and moved in whole, so a failed download leaves no partial file that the next
+    # run would take for one already there.
+    tmp="$(umask 077 && mktemp "$path.XXXXXX")"
+    if ! op document get "$title" "${vault[@]}" --output "$tmp"; then
+      rm -f "$tmp"
+      exit 1
+    fi
+    chmod 600 "$tmp"
+    mv "$tmp" "$path"
+    record "$title" "$(checksum "$path")"
+    echo "取り出した: ${path/#$HOME/~}"
+  done
+}
+
+case "${1:-}" in
+  status) cmd_status ;;
+  backup) cmd_backup ;;
+  restore) cmd_restore ;;
+  *) usage && exit 2 ;;
+esac

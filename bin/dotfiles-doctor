@@ -1,0 +1,84 @@
+# Lists what is on this Mac but not declared in dotfiles. BREWFILE and DOTFILES are set by nix/darwin.nix.
+found=0
+
+section() {
+  local title=$1 body=$2
+  [ -z "$body" ] && return
+  found=1
+  printf '\n== %s\n%s\n' "$title" "$body"
+}
+
+# brew bundle cleanup exits 1 when it finds something, which is what is being looked for here.
+brew_extra=$({ brew bundle cleanup --file="$BREWFILE" 2>/dev/null || true; } |
+  awk '/^Would (uninstall|untap)/ { keep = 1; print; next } /^Would / { keep = 0 } keep { print "  " $0 }')
+section "Homebrew: Brewfile（nix/darwin.nix）に無いもの" "$brew_extra"
+
+npm_extra=""
+if command -v npm >/dev/null; then
+  npm_extra=$(npm ls -g --depth=0 --parseable 2>/dev/null | tail -n +2 | xargs -n1 basename 2>/dev/null |
+    grep -vxE 'npm|corepack' | sed 's/^/  /' || true)
+fi
+section "npm install -g で入れたもの（mise か devbox へ）" "$npm_extra"
+
+bin_extra=""
+for dir in "$HOME/.cargo/bin" "$HOME/go/bin" "$HOME/.local/bin" "$HOME/.bun/bin"; do
+  [ -d "$dir" ] || continue
+  for file in "$dir"/*; do
+    [ -x "$file" ] || continue
+    # Links that another manager put here: rustup's proxies (mise's Rust), uv's Pythons, and the commands the Herdr app
+    # and herdr's plugins link in.
+    case "$(readlink "$file")" in
+      */rustup | rustup | "$HOME"/.local/share/uv/python/* | /Applications/* | "$HOME"/.local/share/herdr-core/* | "$HOME"/.config/herdr/plugins/*) continue ;;
+    esac
+    [ "$(basename "$file")" = rustup ] && continue
+    bin_extra+="  $file"$'\n'
+  done
+done
+section "cargo / go / uv / pipx / bun で入れたコマンド（devbox か mise へ）" "${bin_extra%$'\n'}"
+
+# home-manager links the declared extensions in from the Nix store; anything else came from `gh extension install`.
+gh_extra=""
+for ext in "${XDG_DATA_HOME:-$HOME/.local/share}"/gh/extensions/*; do
+  [ -e "$ext" ] || continue
+  case "$(readlink "$ext")" in /nix/store/*) continue ;; esac
+  gh_extra+="  $(basename "$ext")"$'\n'
+done
+section "gh extension install で入れた拡張機能（nix/home/tools/github.nix へ）" "${gh_extra%$'\n'}"
+
+profile_extra=$(nix profile list --json 2>/dev/null | jq -r '.elements // {} | keys[] | "  " + .' || true)
+section "nix profile で入れたもの（devbox か home-manager へ）" "$profile_extra"
+
+settings="$HOME/.claude/settings.json"
+private="$HOME/.claude/settings.private.json"
+if [ -f "$settings" ]; then
+  [ -f "$private" ] || private=/dev/null
+  plugins_extra=$(jq -r --slurpfile p <(jq -s '.[0] // {}' "$private") '
+    (($p[0].enabledPlugins // {}) | keys) as $private
+    | (.enabledPlugins // {}) | keys[] | select(. as $k | $private | index($k) | not) | "  " + .
+  ' "$settings")
+  section "Claude Code のプラグイン: Nix（claude-plugins.nix）でも settings.private.json でもないもの" "$plugins_extra"
+
+  # Leaves and array entries of settings.json that neither claude/settings.json nor settings.private.json declare.
+  settings_extra=$(jq -n -r -L "$DOTFILES/claude/jq" \
+    --slurpfile actual "$settings" \
+    --slurpfile repo "$DOTFILES/claude/settings.json" \
+    --slurpfile priv <(jq -s '.[0] // {}' "$private") '
+      include "settings";
+      def undeclared($a; $d; $path):
+        if ($a | type) == "object" then
+          $a | to_entries[] | .key as $k | undeclared(.value; ($d // {})[$k]; $path + [$k])
+        elif ($a | type) == "array" then
+          $a[] | select(. as $x | ($d // []) | index([$x]) | not) | {path: $path, value: .}
+        elif $d == null then {path: $path, value: $a}
+        else empty
+        end;
+      undeclared($actual[0] | del(.["$schema"], .enabledPlugins, .extraKnownMarketplaces); merge($repo[0]; $priv[0]); [])
+      | "  " + (.path | join(".")) + " = " + (.value | tostring | .[0:120])
+    ')
+  section "Claude Code の settings.json（~/.claude）にだけある設定（claude/settings.json か settings.private.json へ）" "$settings_extra"
+fi
+
+if [ "$found" = 0 ]; then
+  echo "管理の外に入ったものは見つからなかった"
+fi
+exit "$found"

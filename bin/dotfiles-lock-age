@@ -1,0 +1,74 @@
+# Lists the entries of a lock file that changed between two versions of it and came into the dotfiles repository less
+# than 7 days ago, and exits 1 if there are any. A hijacked upstream is usually found and pulled within days, so such
+# entries are not applied yet. DOTFILES is set by nix/darwin.nix.
+#
+# Age is counted from the commit that brought the entry into this repository, not from the upstream commit: an upstream
+# commit's date is whatever its author wrote, while the commit here was made by the update bot or by a merge on GitHub.
+# An entry no commit has brought in yet (a lock updated by hand and not committed) counts as brought in now.
+
+usage() {
+  cat <<EOF
+使い方: dotfiles-lock-age <flake | devbox> <前の lock> <新しい lock>
+       dotfiles-lock-age allow <lock>
+
+  flake・devbox  新しい lock で変わった項目のうち、このリポジトリに入ってから 7 日たっていないものを出し、
+                 あれば終了コード 1
+  allow          この lock の今の項目を、7 日たっていなくても通す（自分で最新に上げたとき）
+EOF
+}
+
+min_age_days=7
+now="${DOTFILES_NOW:-$(date +%s)}"
+allowed="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/allowed-lock-entries"
+
+# One line per entry: name, then the string that identifies its locked version and appears in the lock only for it.
+entries() {
+  case $1 in
+    flake) jq -r '.nodes | to_entries[] | select(.value.locked != null)
+      | "\(.key)\t\(.value.locked.narHash // .value.locked.rev // (.value.locked | tojson))"' "$2" ;;
+    devbox) jq -r '.packages // {} | to_entries[] | "\(.key)\t\(.value.resolved // .value.version)"' "$2" ;;
+  esac
+}
+
+brought_in() {
+  local needle=$1 path=$2 time
+  time=$(git -C "$DOTFILES" log --format=%ct -S"$needle" -- "$path" 2>/dev/null | tail -n 1)
+  echo "${time:-$now}"
+}
+
+cmd_check() {
+  local kind=$1 old=$2 new=$3 path name id time left young=0
+  case $kind in
+    flake) path=flake.lock ;;
+    devbox) path=devbox/devbox.lock ;;
+  esac
+  [[ -f $old && -f $new ]] || return 0
+  while IFS=$'\t' read -r name id; do
+    grep -qxF "$name"$'\t'"$id" <(entries "$kind" "$old") && continue
+    grep -qxF "$id" "$allowed" 2>/dev/null && continue
+    time=$(brought_in "$id" "$path")
+    left=$(((time + min_age_days * 86400 - now + 86399) / 86400))
+    if ((left > 0)); then
+      echo "  ${kind} の ${name}（このリポジトリに入ってから $(((now - time) / 86400)) 日、あと ${left} 日）"
+      young=1
+    fi
+  done < <(entries "$kind" "$new")
+  ((young == 0))
+}
+
+cmd_allow() {
+  local kind lock=$1
+  case $lock in
+    *devbox.lock) kind=devbox ;;
+    *) kind=flake ;;
+  esac
+  mkdir -p "$(dirname "$allowed")"
+  { cat "$allowed" 2>/dev/null || true; entries "$kind" "$lock" | cut -f2; } | sort -u > "$allowed.new"
+  mv "$allowed.new" "$allowed"
+}
+
+case "${1:-}" in
+  flake | devbox) [[ $# == 3 ]] || { usage && exit 2; }; cmd_check "$@" ;;
+  allow) [[ $# == 2 ]] || { usage && exit 2; }; cmd_allow "$2" ;;
+  *) usage && exit 2 ;;
+esac
