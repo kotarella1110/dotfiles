@@ -6,7 +6,7 @@
     "terminal-notifier@latest",
     "tig@latest",
     "tree@latest",
-    "act@latest",
+    "act@0.2.98",
     "actionlint@latest",
     "awscli2@latest",
     "cargo-deny@latest",
