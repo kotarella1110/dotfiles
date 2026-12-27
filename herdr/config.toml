@@ -33,6 +33,7 @@ remove_worktree = "prefix+shift+k"
 key = "prefix+d"
 type = "popup"
 command = "lazygit"
+description = "lazygit を開く"
 width = "90%"
 height = "90%"
 
@@ -40,11 +41,13 @@ height = "90%"
 key = "prefix+f"
 type = "plugin_action"
 command = "persiyanov.reviewr.toggle"
+description = "reviewr を開く・閉じる"
 
 [[keys.command]]
 key = "prefix+t"
 type = "plugin_action"
 command = "kotarella1110.claude-code-agent-teams.open"
+description = "Agent teams のリーダーを右に開く"
 
 [worktrees]
 directory = "~/.herdr/worktrees"
