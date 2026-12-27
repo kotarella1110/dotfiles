@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Stops a commit that adds a word listed in ~/.config/dotfiles/private-words, in a line or in a file name.
+set -uo pipefail
+hook=pre-commit
+# shellcheck source=.githooks/private-words.sh
+source "$(dirname "$0")/private-words.sh"
+
+hits=$({
+  git diff --cached -U0 --no-color --no-ext-diff --no-textconv |
+    awk '/^\+\+\+ / { file = substr($0, 7); next } /^\+/ { print file ": " substr($0, 2) }'
+  git diff --cached --name-only --no-renames
+} | find_private_words) || exit 1
+report "$hits"

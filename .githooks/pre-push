@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Checks every commit about to be pushed, author and message and changes, for a word listed in
+# ~/.config/dotfiles/private-words. Commits made without the other hooks (a rebase, a cherry-pick, --no-verify) are
+# caught here before they become public.
+set -uo pipefail
+hook=pre-push
+# shellcheck source=.githooks/private-words.sh
+source "$(dirname "$0")/private-words.sh"
+
+zero=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  hits=$(git log --no-ext-diff --no-textconv -p --format='%an <%ae>%n%cn <%ce>%n%B' "$range" | find_private_words) || exit 1
+  report "$hits"
+done

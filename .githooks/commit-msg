@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stops a commit whose message has a word listed in ~/.config/dotfiles/private-words: the reasons written in a message
+# name things as easily as the code does.
+set -uo pipefail
+hook=commit-msg
+# shellcheck source=.githooks/private-words.sh
+source "$(dirname "$0")/private-words.sh"
+
+hits=$(grep -v '^#' "$1" | find_private_words) || exit 1
+report "$hits"
