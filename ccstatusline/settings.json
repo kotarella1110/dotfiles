@@ -1,0 +1,146 @@
+{
+  "version": 3,
+  "lines": [
+    [
+      {
+        "id": "1",
+        "type": "model",
+        "color": "cyan"
+      },
+      {
+        "id": "23a2d350-e2b2-44c5-852d-5ca457affb8e",
+        "type": "separator"
+      },
+      {
+        "id": "ff7e6b16-3d90-4aee-83eb-52c02381d88a",
+        "type": "version"
+      },
+      {
+        "id": "64e2d40a-9074-4608-9a80-0120d25d451b",
+        "type": "separator"
+      },
+      {
+        "id": "5",
+        "type": "git-branch",
+        "color": "magenta"
+      },
+      {
+        "id": "f4bd878f-8258-4c77-9db3-d9ef86f1c95c",
+        "type": "separator"
+      },
+      {
+        "id": "4da9bde1-56ea-4b99-b6ab-c6c00eb09de7",
+        "type": "git-worktree",
+        "backgroundColor": "bgBrightYellow"
+      },
+      {
+        "id": "bc362a17-b5db-4f56-8560-ea75714c63bc",
+        "type": "separator"
+      },
+      {
+        "id": "7",
+        "type": "git-changes",
+        "color": "yellow"
+      }
+    ],
+    [
+      {
+        "id": "71f0497e-8375-4c17-bfa4-582ddf3a3991",
+        "type": "tokens-total"
+      },
+      {
+        "id": "75cc5880-9b96-4643-968c-b56a6644fa8a",
+        "type": "separator"
+      },
+      {
+        "id": "f86f8ed4-13b8-4332-aa0d-8bf767677433",
+        "type": "context-length",
+        "backgroundColor": "bgRed"
+      },
+      {
+        "id": "01286966-639e-4a71-83fe-f38d40abbcb2",
+        "type": "separator"
+      },
+      {
+        "id": "8168e821-13c9-4541-827c-4d062dbe5b02",
+        "type": "context-bar"
+      }
+    ],
+    [
+      {
+        "id": "2bd71935-3b30-4536-a0f7-74e12c62af29",
+        "type": "claude-session-id"
+      },
+      {
+        "id": "5866e24d-92ee-4e99-ab98-28f7e0afcd48",
+        "type": "separator"
+      },
+      {
+        "id": "401b4966-bc20-45cc-be2d-4a71a920c8f7",
+        "type": "session-name"
+      },
+      {
+        "id": "d9cad791-4e8a-4932-9136-95b6d62f9687",
+        "type": "separator"
+      },
+      {
+        "id": "c8b0b15e-bff9-4f2d-b563-31bfd9672f82",
+        "type": "session-clock"
+      },
+      {
+        "id": "c76db4ad-d0ab-413f-8c8a-e440ec02f21d",
+        "type": "separator"
+      },
+      {
+        "id": "9d9c3f73-c793-4ea0-a914-251424cb8e6d",
+        "type": "session-cost"
+      },
+      {
+        "id": "f1adf23f-a918-4991-8446-35e713a3e1f1",
+        "type": "separator"
+      },
+      {
+        "id": "930169d0-48ff-423a-88a5-ed9748d67307",
+        "type": "session-usage"
+      }
+    ],
+    [
+      {
+        "id": "9789a943-ed58-4496-af60-56f99ad5cfc7",
+        "type": "weekly-usage",
+        "backgroundColor": "bgRed"
+      },
+      {
+        "id": "08293d14-7b6e-419d-a16e-99c631b24d47",
+        "type": "weekly-reset-timer",
+        "backgroundColor": "bgYellow"
+      },
+      {
+        "id": "cbd5a9b1-8528-4dc9-8873-ec04b0f0c577",
+        "type": "reset-timer",
+        "backgroundColor": "bgGreen"
+      }
+    ]
+  ],
+  "flexMode": "full-minus-40",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultPadding": " ",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "theme": "nord-aurora",
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  }
+}

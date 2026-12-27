@@ -1,0 +1,3 @@
+#!/bin/sh
+# tab_bar_right のコマンドは login でも interactive でもない zsh で動き、PATH に Homebrew が無いので、herdr が渡すパスで呼ぶ
+"${HERDR_BIN_PATH:-herdr}" agent list | /usr/bin/jq -r '[.result.agents[].agent_status] as $s | ["working", "blocked", "done"] | map(. as $k | [$s[] | select(. == $k)] | length | select(. > 0) | "\($k) \(.)") | join("  ")'

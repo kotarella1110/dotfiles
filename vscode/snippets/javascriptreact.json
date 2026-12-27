@@ -1,0 +1,426 @@
+{
+	// Place your snippets for javascriptreact here. Each snippet is defined under a snippet name and has a prefix, body and 
+	// description. The prefix is what is used to trigger the snippet and the body will be expanded and inserted. Possible variables are:
+	// $1, $2 for tab stops, $0 for the final cursor position, and ${1:label}, ${2:another} for placeholders. Placeholders with the 
+	// same ids are connected.
+	// Example:
+	// "Print to console": {
+	// 	"prefix": "log",
+	// 	"body": [
+	// 		"console.log('$1');",
+	// 		"$2"
+	// 	],
+	// 	"description": "Log output to console"
+	// }
+    "async": {
+        "prefix": "asy",
+        "body": [
+            "async () => {",
+            "  const val = await ${2:PromiseFunc}",
+            "  return val",
+            "}"
+        ],
+        "description": "非同期待ち"
+    },
+    "await": {
+        "prefix": "aw",
+        "body": [
+            "await ${2:PromiseFunc}"
+        ],
+        "description": "非同期待ち"
+    },
+    "array": {
+        "prefix": "arr",
+        "body": [
+            "const ${1:arr} = []"
+        ],
+        "description": "配列"
+    },
+    "const": {
+        "prefix": "c",
+        "body": [
+            "const $1"
+        ],
+        "description": "定数"
+    },
+    "console.dir": {
+        "prefix": "cd",
+        "body": [
+            "console.log(${1:obj})"
+        ],
+        "description": "console.dir"
+    },
+    "console.log": {
+        "prefix": "cl",
+        "body": [
+            "console.log(${1:val})"
+        ],
+        "description": "console.log"
+    },
+    "debugger": {
+        "prefix": "de",
+        "body": [
+            "debugger"
+        ],
+        "description": "debugger"
+    },
+    "class": {
+        "prefix": "cla",
+        "body": [
+            "class ${1:name} {",
+            "  constructor () {",
+            "  }",
+            "}"
+        ],
+        "description": "クラス"
+    },
+    "export": {
+        "prefix": "ex",
+        "body": [
+            "export ${1:module}"
+        ],
+        "description": "export"
+    },
+    "export default": {
+        "prefix": "exd",
+        "body": [
+            "export default ${1:module}"
+        ],
+        "description": "export default"
+    },
+    "filter": {
+        "prefix": "fil",
+        "body": [
+            "${1:arr}.filter((${2:val}) => { return ${2:val} === true })"
+        ],
+        "description": "filter"
+    },
+    "for in": {
+        "prefix": "foi",
+        "body": [
+            "for (let key in ${1:obj}) {",
+            "  const ${2:val} = ${1:obj}[key]",
+            "  ",
+            "}"
+        ],
+        "description": "for in"
+    },
+    "for of": {
+        "prefix": "fof",
+        "body": [
+            "for (let val of ${1:arr}) {",
+            "  ",
+            "}"
+        ],
+        "description": "for of"
+    },
+    "function": {
+        "prefix": "fu",
+        "body": [
+            "function ${1:name}(${2}) {",
+            "  ${3:処理}",
+            "}"
+        ],
+        "description": "function"
+    },
+    "JSON.parse": {
+        "prefix": "jsp",
+        "body": [
+            "JSON.parse(${1:json})"
+        ],
+        "description": "JSON.parse"
+    },
+    "JSON.stringify": {
+        "prefix": "jss",
+        "body": [
+            "JSON.stringify(${1:obj})"
+        ],
+        "description": "JSON.stringify"
+    },
+    "img": {
+        "prefix": "img",
+        "body": [
+            "https://unsplash.it/${1:300}/${2:300}?random"
+        ],
+        "description": "ダミーイメージ"      
+    },
+    "import": {
+        "prefix": "imp",
+        "body": [
+            "import ${1:value} from '${2:module}'"
+        ],
+        "description": "import"
+    },
+    "includes": {
+        "prefix": "inc",
+        "body": [
+            "${1:arr}.includes(${2:val})"
+        ],
+        "description": "includes"
+    },
+    "let": {
+        "prefix": "le",
+        "body": [
+            "let $1"
+        ],
+        "description": "変数"
+    },
+    "map": {
+        "prefix": "map",
+        "body": [
+            "${1:arr}.map((${2:val}) => { ${2:val} })"
+        ],
+        "description": "map"
+    },
+    "module.export": {
+        "prefix": "mo",
+        "body": [
+            "module.export = $1"
+        ],
+        "description": "module.export"
+    },
+    "object": {
+        "prefix": "obj",
+        "body": [
+            "const ${1:obj} = {}"
+        ],
+        "description": "オブジェクト"
+    },
+    "Promise": {
+        "prefix": "pr",
+        "body": [
+            "new Promise((resolve, reject) => {",
+            "  $1",
+            "})"
+        ],
+        "description": "Promise"
+    },
+    "Promise.all": {
+        "prefix": "pra",
+        "body": [
+            "Promise.all([$1])"
+        ],
+        "description": "Promise.all"
+    },
+    "return": {
+        "prefix": "re",
+        "body": [
+            "return $1"
+        ],
+        "description": "return"
+    },
+    "React": {
+        "prefix": "rea",
+        "body": [
+            "import React from 'react'",
+            "",
+            "export default class ${1:name} extends React.Component {",
+            "  ",
+            "  constructor (props) {",
+            "    super(props)",
+            "    this.state = {}",
+            "  }",
+            "  ",
+            "  componentWillMount() {",
+            "    ",
+            "  }",
+            "  ",
+            "  render() {",
+            "    ",
+            "  }",
+            "}"
+        ],
+        "description": "Reactコンポーネント"
+    },
+    "reduce": {
+        "prefix": "red",
+        "body": [
+            "${1:arr}.reduce((sum, current) => sum + ${2:current}, 0)"
+        ],
+        "description": "reduce"
+    },
+    "require": {
+        "prefix": "req",
+        "body": [
+            "const ${1:module} = require('${1:module}')"
+        ],
+        "description": "require"
+    },
+    "switch":{
+        "prefix": "sw",
+        "body": [
+            "switch(${1:val}) {",
+            "  case ${2:name}:",
+            "    break",
+            "  default:",
+            "    break",
+            "}"
+        ],
+        "description": "switch"
+    },
+
+
+
+    "aタグ": {
+        "prefix": "a",
+        "body": [
+            "<a href=\"${1:url}\">${2:link}</a>"
+        ],
+        "description": "aタグ"
+    },
+    "audioタグ": {
+        "prefix": "au",
+        "body": [
+            "<audio src=\"${1:url}\" controls></audio>"
+        ],
+        "description": "audioタグ"
+    },
+    "brタグ": {
+        "prefix": "br",
+        "body": [
+            "<br/>${1}"
+        ],
+        "description": "brタグ"
+    },
+    "buttonタグ": {
+        "prefix": "bu",
+        "body": [
+            "<button>${1:Button}</button>"
+        ],
+        "description": "buttonタグ"
+    },
+    "canvasタグ": {
+        "prefix": "ca",
+        "body": [
+            "<canvas id=\"${1:id}\" width=\"${2:640}\" height=\"${3:480}\"></canvas>"
+        ],
+        "description": "canvasタグ"
+    },
+    "centerタグ": {
+        "prefix": "ce",
+        "body": [
+            "<center>",
+            "  $1",
+            "</center>"
+        ],
+        "description": "canvasタグ"
+    },
+    "checkタグ": {
+        "prefix": "ch",
+        "body": [
+            "<div>",
+            "  <label>${1}</label>",
+            "  <div>",
+            "  <label for=\"${2:chk}1\"><input id=\"${2:chk}1\" type=\"checkbox\" name=\"${2:chk}\" value=\"${3:value}1\" />${3:value}1</label>",
+            "  <label for=\"${2:chk}2\"><input id=\"${2:chk}2\" type=\"checkbox\" name=\"${2:chk}\" value=\"${3:value}2\" />${3:value}2</label>",
+            "  <label for=\"${2:chk}3\"><input id=\"${2:chk}3\" type=\"checkbox\" name=\"${2:chk}\" value=\"${3:value}3\" />${3:value}3</label>",
+            "  </div>",
+            "</div>"
+        ],
+        "description": "checkタグ"
+    },
+    "date入力タグ": {
+        "prefix": "dat",
+        "body": [
+            "<input type=\"date\" name=\"${1:name}\" />"
+        ],
+        "description": "dateタグ"
+    },
+    "divタグ": {
+        "prefix": "d",
+        "body": [
+            "<div>$1</div>"
+        ],
+        "description": "divタグ"
+    },
+    "fileタグ": {
+        "prefix": "file",
+        "body": [
+            "<input type=\"file\" name=\"${1:name}\" accept=\"${2:image/*,video/*,audio/*}\" />"
+        ],
+        "description": "fileタグ"
+    },
+    "formタグ": {
+        "prefix": "fo",
+        "body": [
+            "<form action=\"${1:url}\" method=\"post\" enctype=\"multipart/form-data\" accept-charset=\"UTF-8\" >",
+            "  <input type=\"submit\" value=\"送信\" />",
+            "</form>"
+        ],
+        "description": "formタグ"
+    },
+    "inputタグ": {
+        "prefix": "inp",
+        "body": [
+            "<input type=\"${1:text,password}\" name=\"${2:name}\" placeholder=\"${3:入力欄}\" ${4:require} />"
+        ],
+        "description": "inputタグ"
+    },
+    "h1〜h6タグ": {
+        "prefix": "h",
+        "body": [
+            "<h${1:1}>${2}</h${1:1}>"
+        ],
+        "description": "h1〜h6タグ"
+    },
+    "hrタグ": {
+        "prefix": "hr",
+        "body": [
+            "<hr/>"
+        ],
+        "description": "hrタグ"
+    },
+    "imgタグ": {
+        "prefix": "img",
+        "body": [
+            "<img src=\"${1:url}\" />"
+        ],
+        "description": "imgタグ"
+    },
+    "iframeタグ": {
+        "prefix": "ifr",
+        "body": [
+            "<iframe src=\"${1:url}\" width=\"${2:640}\" height=\"${3:480}\" seamless sandbox=\"allow-same-origin allow-scripts\" ></iframe>"
+        ],
+        "description": "iframeタグ"
+    },
+    "labelタグ": {
+        "prefix": "la",
+        "body": [
+            "<label>${1}</label>"
+        ],
+        "description": "labelタグ"
+    },
+    "pタグ": {
+        "prefix": "p",
+        "body": [
+            "<p>$1</p>"
+        ],
+        "description": "pタグ"
+    },
+    "textareaタグ": {
+        "prefix": "ta",
+        "body": [
+            "<textarea name=\"${1:name}\"></textarea>"
+        ],
+        "description": "textareaタグ"
+    },
+    "ulタグ": {
+        "prefix": "ul",
+        "body": [
+            "<ul>",
+            "  <li>${1:項目}</li>",
+            "  <li>${1:項目}</li>",
+            "  <li>${1:項目}</li>",
+            "</ul>"
+        ],
+        "description": "ulタグ"
+    },
+    "videoタグ": {
+        "prefix": "vi",
+        "body": [
+            "<video src=\"${1}\" width=\"${2:640}\" height=\"${3:480}\" controls></video>"
+        ],
+        "description": "videoタグ"
+    }
+}

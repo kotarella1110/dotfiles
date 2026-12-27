@@ -1,0 +1,91 @@
+onboarding = false
+
+[theme]
+auto_switch = true
+dark_name = "catppuccin"
+light_name = "catppuccin-latte"
+
+[terminal]
+new_cwd = "follow"
+
+[update]
+channel = "stable"
+
+[keys]
+focus_pane_left = ["prefix+h", "ctrl+alt+h"]
+focus_pane_down = ["prefix+j", "ctrl+alt+j"]
+focus_pane_up = ["prefix+k", "ctrl+alt+k"]
+focus_pane_right = ["prefix+l", "ctrl+alt+l"]
+previous_tab = ["prefix+p", "ctrl+alt+["]
+next_tab = ["prefix+n", "ctrl+alt+]"]
+new_tab = ["prefix+c", "ctrl+alt+c"]
+split_vertical = ["prefix+|", "ctrl+alt+d"]
+split_horizontal = ["prefix+minus", "ctrl+alt+shift+d"]
+zoom = ["prefix+z", "ctrl+alt+z"]
+previous_agent = "ctrl+alt+p"
+next_agent = "ctrl+alt+n"
+focus_agent = "prefix+alt+1..9"
+switch_workspace = "prefix+shift+1..9"
+open_worktree = "prefix+shift+o"
+remove_worktree = "prefix+shift+k"
+
+[[keys.command]]
+key = "prefix+d"
+type = "popup"
+command = "lazygit"
+width = "90%"
+height = "90%"
+
+[[keys.command]]
+key = "prefix+f"
+type = "plugin_action"
+command = "persiyanov.reviewr.toggle"
+
+[[keys.command]]
+key = "prefix+t"
+type = "plugin_action"
+command = "kotarella1110.claude-code-agent-teams.open"
+
+[worktrees]
+directory = "~/.herdr/worktrees"
+
+[ui]
+# 選択しただけでクリップボードを上書きしないため。コピーは Ctrl+C か Cmd+C で行う
+copy_on_select = false
+agent_panel_sort = "priority"
+status_indicators = "symbols"
+show_agent_labels_on_pane_borders = true
+prompt_new_tab_name = false
+tab_bar_right = [
+  # idle は数が多く埋もれるので、手が必要なものと動いているものだけを数える
+  { type = "command", command = "$HOME/.config/herdr/bin/agent-status-counts", interval_seconds = 2 },
+  { type = "zoom" },
+  { type = "datetime", format = "%H:%M" },
+]
+
+[ui.sidebar.agents]
+rows = [["state_icon", "state_text", "workspace", "tab"], ["terminal_title_stripped"], ["agent"]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace", "state_text"], ["branch", "git_status"]]
+
+[ui.toast]
+# terminal だと Ghostty が通知を出すが、Ghostty は自分が前面にあるとバナーを出さず、herdr で別のタブを見ている間に気づけない。
+# system は terminal-notifier を使う。無いと osascript になり、押すとスクリプトエディタのファイルを開く画面が出る。
+# terminal-notifier は devbox (Nix) から入れており、通知の一覧に出すには lsregister -f で .app を登録して許可する必要がある。
+delivery = "system"
+delay_seconds = 1
+
+[ui.sound]
+enabled = true
+
+[session]
+resume_agents_on_restore = true
+
+[experimental]
+pane_history = true
+# 日本語 IME 有効時でも prefix 後のキーを ASCII として受け付けるため
+switch_ascii_input_source_in_prefix = true
+# Claude Code などが自前描画するカーソルに IME の変換候補ウィンドウを追従させるため
+reveal_hidden_cursor_for_cjk_ime = true
+cjk_ime_agents = ["claude", "codex"]

@@ -1,0 +1,9 @@
+# Hyper から移行
+theme = iTerm2 Solarized Dark
+
+font-family = Hack Nerd Font Mono
+
+
+cursor-style = block
+cursor-style-blink = false
+

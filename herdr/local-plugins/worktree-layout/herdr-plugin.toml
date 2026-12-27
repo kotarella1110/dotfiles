@@ -1,0 +1,14 @@
+id = "local.worktree-layout"
+name = "Worktree layout"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "worktree を作成・再開したら Claude Code / reviewr / シェルを自動で並べる"
+platforms = ["macos", "linux"]
+
+[[events]]
+on = "worktree.created"
+command = ["bash", "layout.sh"]
+
+[[events]]
+on = "worktree.opened"
+command = ["bash", "layout.sh"]
