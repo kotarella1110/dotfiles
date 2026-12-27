@@ -1,0 +1,42 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', 'helpers:pinGitHubActionDigests'],
+  timezone: 'Asia/Tokyo',
+  minimumReleaseAge: '7 days',
+  internalChecksFilter: 'strict',
+  nix: {
+    enabled: true,
+  },
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ['* * 1-3 * *'],
+    // flake.lock and devbox.lock carry no release dates, so a minimum age would hold these forever. dotfiles-sync
+    // pull refuses lock entries younger than 7 days instead, which is where they reach a Mac.
+    minimumReleaseAge: null,
+  },
+  packageRules: [
+    {
+      // Kept on the major line mise/config.toml names; moving to the next one is a decision, not an update.
+      matchManagers: ['mise'],
+      matchDepNames: ['node', 'java'],
+      matchUpdateTypes: ['major'],
+      enabled: false,
+    },
+    {
+      // lockFileMaintenance already moves every unpinned input; the inputs pinned to a commit follow
+      // claude-plugins-official (checked by nix flake check), not their own newest commit.
+      matchManagers: ['nix'],
+      matchUpdateTypes: ['major', 'minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      enabled: false,
+    },
+  ],
+  customManagers: [
+    {
+      customType: 'regex',
+      description: 'MCP servers started with uvx in .mcp.json',
+      managerFilePatterns: ['/^\\.mcp\\.json$/'],
+      matchStrings: ['"(?<depName>[A-Za-z0-9_.-]+)==(?<currentValue>[^"]+)"'],
+      datasourceTemplate: 'pypi',
+    },
+  ],
+}

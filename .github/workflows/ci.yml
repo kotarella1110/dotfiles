@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - name: Show upstream changes of the flake inputs moved
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE_SHA"
+          git show "$BASE_SHA:flake.lock" > "$RUNNER_TEMP/base.lock"
+          if ! cmp -s "$RUNNER_TEMP/base.lock" flake.lock; then
+            .github/scripts/lock-changes.sh "$RUNNER_TEMP/base.lock" flake.lock >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Lint workflows
+        run: |
+          nix run --inputs-from . nixpkgs#actionlint
+          nix run --inputs-from . nixpkgs#zizmor -- --offline .github/workflows
+      - name: Test
+        run: nix flake check
+      - name: Build
+        run: nix build .#darwinConfigurations.mac.system
