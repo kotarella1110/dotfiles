@@ -1,0 +1,250 @@
+[
+  {
+    "name": "a value added or changed in settings.json is written to the private settings",
+    "applied": {
+      "model": "opus",
+      "enabledPlugins": {
+        "a@m": true
+      }
+    },
+    "live": {
+      "model": "sonnet",
+      "enabledPlugins": {
+        "a@m": true,
+        "b@m": true
+      },
+      "theme": "dark"
+    },
+    "private": {},
+    "expected": {
+      "private": {
+        "model": "sonnet",
+        "enabledPlugins": {
+          "b@m": true
+        },
+        "theme": "dark"
+      },
+      "held": null,
+      "declared": []
+    }
+  },
+  {
+    "name": "an array entry added in settings.json is appended to the private settings",
+    "applied": {
+      "permissions": {
+        "deny": [
+          "x"
+        ]
+      }
+    },
+    "live": {
+      "permissions": {
+        "deny": [
+          "x",
+          "y"
+        ]
+      }
+    },
+    "private": {
+      "permissions": {
+        "deny": [
+          "p"
+        ]
+      }
+    },
+    "expected": {
+      "private": {
+        "permissions": {
+          "deny": [
+            "p",
+            "y"
+          ]
+        }
+      },
+      "held": null,
+      "declared": []
+    }
+  },
+  {
+    "name": "a key or array entry removed from settings.json is removed from the private settings",
+    "applied": {
+      "enabledPlugins": {
+        "p@co": true
+      },
+      "permissions": {
+        "deny": [
+          "x",
+          "p"
+        ]
+      }
+    },
+    "live": {
+      "enabledPlugins": {},
+      "permissions": {
+        "deny": [
+          "x"
+        ]
+      }
+    },
+    "private": {
+      "enabledPlugins": {
+        "p@co": true
+      },
+      "permissions": {
+        "deny": [
+          "p"
+        ]
+      }
+    },
+    "expected": {
+      "private": {
+        "enabledPlugins": {},
+        "permissions": {
+          "deny": []
+        }
+      },
+      "held": null,
+      "declared": []
+    }
+  },
+  {
+    "name": "a removal the private settings cannot undo is reported as declared in the public settings",
+    "applied": {
+      "enabledPlugins": {
+        "a@m": true
+      }
+    },
+    "live": {
+      "enabledPlugins": {}
+    },
+    "private": {},
+    "expected": {
+      "private": {},
+      "held": null,
+      "declared": [
+        "enabledPlugins.a@m"
+      ]
+    }
+  },
+  {
+    "name": "nothing changes when settings.json is as the last switch wrote it",
+    "applied": {
+      "model": "opus",
+      "hooks": {
+        "Stop": [
+          {
+            "c": 1
+          }
+        ]
+      }
+    },
+    "live": {
+      "model": "opus",
+      "hooks": {
+        "Stop": [
+          {
+            "c": 1
+          }
+        ]
+      }
+    },
+    "private": {
+      "theme": "dark"
+    },
+    "expected": {
+      "private": {
+        "theme": "dark"
+      },
+      "held": null,
+      "declared": []
+    }
+  },
+  {
+    "name": "hooks, permissions and env added to settings.json are held, not written to the private settings",
+    "applied": {
+      "model": "opus",
+      "permissions": {
+        "allow": [
+          "A"
+        ]
+      }
+    },
+    "live": {
+      "model": "sonnet",
+      "permissions": {
+        "allow": [
+          "A",
+          "B"
+        ]
+      },
+      "hooks": {
+        "Stop": [
+          {
+            "x": 1
+          }
+        ]
+      },
+      "env": {
+        "K": "v"
+      }
+    },
+    "private": {},
+    "expected": {
+      "private": {
+        "model": "sonnet"
+      },
+      "held": {
+        "permissions": {
+          "allow": [
+            "B"
+          ]
+        },
+        "hooks": {
+          "Stop": [
+            {
+              "x": 1
+            }
+          ]
+        },
+        "env": {
+          "K": "v"
+        }
+      },
+      "declared": []
+    }
+  },
+  {
+    "name": "a held key removed from settings.json is still removed from the private settings",
+    "applied": {
+      "permissions": {
+        "allow": [
+          "A",
+          "P"
+        ]
+      }
+    },
+    "live": {
+      "permissions": {
+        "allow": [
+          "A"
+        ]
+      }
+    },
+    "private": {
+      "permissions": {
+        "allow": [
+          "P"
+        ]
+      }
+    },
+    "expected": {
+      "private": {
+        "permissions": {
+          "allow": []
+        }
+      },
+      "held": null,
+      "declared": []
+    }
+  }
+]

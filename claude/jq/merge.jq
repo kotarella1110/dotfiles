@@ -1,0 +1,2 @@
+include "settings";
+merge(.; $overlay)
