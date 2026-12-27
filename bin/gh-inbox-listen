@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+# gh-inbox-listen: wait for work to arrive on GitHub, print it as JSON lines, and exit.
+#
+# Made for coding agents that resume when a background command exits. Run it again to wait for the next thing: it
+# continues from where it stopped, so nothing that arrives in between is lost.
+#
+# GitHub Event Streams cover one known pull request at a time, so they cannot tell that something new arrived. This
+# searches every few seconds instead.
+#
+# Requires gh and jq.
+set -euo pipefail
+
+check_every=15  # seconds between searches
+max_failures=20 # give up after this many failed searches in a row
+
+usage() {
+    cat <<'EOF'
+Wait for a review request or for activity on your issues, print it as JSON lines, and exit.
+
+USAGE
+  gh-inbox-listen [flags]
+
+FLAGS
+  --only reviews|issues   Wait for only one of the two
+  --owner name            Only look in repositories of this user or organization
+  --team org/slug         Include review requests to this team; can be repeated
+  --timeout seconds       Exit with status 8 after this long (default: wait forever)
+  --fresh                 Forget where the last run stopped, and start from now
+
+OUTPUT
+  One JSON object per line, with "type", "by", "at", "url" and "title":
+    review_requested      your review was requested, or a draft you were asked to review became ready
+    assigned              an issue was assigned to you
+    comment               someone commented on an issue assigned to you
+    closed, reopened      someone closed or reopened an issue assigned to you
+  What you do yourself is left out.
+
+EXIT STATUS
+  0 something arrived, 1 error, 8 timeout
+EOF
+}
+
+fail() {
+    printf 'gh-inbox-listen: %s\n' "$1" >&2
+    exit 1
+}
+
+# shellcheck disable=SC2016 # GraphQL variables
+QUERY='query ($reviews: String!, $issues: String!, $wantReviews: Boolean!, $wantIssues: Boolean!) {
+  reviews: search(type: ISSUE, first: 50, query: $reviews) @include(if: $wantReviews) {
+    nodes {
+      ... on PullRequest {
+        url
+        title
+        timelineItems(last: 50, itemTypes: [REVIEW_REQUESTED_EVENT, READY_FOR_REVIEW_EVENT]) {
+          nodes {
+            __typename
+            ... on ReadyForReviewEvent { createdAt }
+            ... on ReviewRequestedEvent {
+              createdAt
+              actor { login }
+              requestedReviewer { ... on User { login } ... on Team { combinedSlug } }
+            }
+          }
+        }
+      }
+    }
+  }
+  issues: search(type: ISSUE, first: 50, query: $issues) @include(if: $wantIssues) {
+    nodes {
+      ... on Issue {
+        url
+        title
+        timelineItems(last: 50, itemTypes: [ASSIGNED_EVENT, ISSUE_COMMENT, CLOSED_EVENT, REOPENED_EVENT]) {
+          nodes {
+            __typename
+            ... on AssignedEvent { createdAt actor { login } assignee { ... on User { login } } }
+            ... on IssueComment { createdAt author { login } commentUrl: url }
+            ... on ClosedEvent { createdAt actor { login } }
+            ... on ReopenedEvent { createdAt actor { login } }
+          }
+        }
+      }
+    }
+  }
+}'
+
+# A pure step: (memory, search result) -> { events, memory }. Without a memory it only records what is there.
+# An item is new when it is not in the memory and is not older than the last search, less ten minutes for items that
+# are slow to become searchable.
+# shellcheck disable=SC2016 # jq variables
+STEP='
+def login: if . == null then "ghost" else .login end;
+def is($name): ascii_downcase == ($name | ascii_downcase);
+($memory.at // $now) as $last
+| ($last | fromdate - 600 | todate) as $from
+| [ ( .data.reviews.nodes[]? | select(.url) | . as $pr
+      | [ .timelineItems.nodes[] | select(.__typename == "ReviewRequestedEvent") | . as $request
+          | (.requestedReviewer // {}) as $who
+          | select(($who.login // "" | is($me)) or ($who.combinedSlug // "" | . as $slug | any($teams[]; is($slug)))) ]
+      | last | select(. != null) as $request
+      | { type: "review_requested", by: ($request.actor | login),
+          at: ([ $request.createdAt,
+                 ($pr.timelineItems.nodes[] | select(.__typename == "ReadyForReviewEvent") | .createdAt) ] | max),
+          url: $pr.url, title: $pr.title }
+        + ($request.requestedReviewer.combinedSlug | if . then { team: . } else {} end) ),
+    ( .data.issues.nodes[]? | select(.url) | . as $issue
+      | .timelineItems.nodes[]
+      | select(.__typename != "AssignedEvent" or (.assignee.login // "" | is($me)))
+      | { type: { AssignedEvent: "assigned", IssueComment: "comment",
+                  ClosedEvent: "closed", ReopenedEvent: "reopened" }[.__typename],
+          by: ((.author // .actor) | login), at: .createdAt,
+          url: (.commentUrl // $issue.url), title: $issue.title } )
+    | select(.at >= $from and (.by | is($me) | not)) ] as $recent
+| def key: "\(.type) \(.at) \(.url)";
+  ($memory.seen // []) as $seen
+| { events: (if $memory == null then [] else [ $recent[] | select(key | IN($seen[].key) | not) ] | sort_by(.at) end),
+    memory: { at: $now,
+              seen: ([ $recent[] | { key: key, at } ] + [ $seen[] | select(.at >= $from) ] | unique_by(.key)) } }'
+
+search() {
+    local scope="${owner:+ user:${owner}}"
+    # review-requested also finds requests to teams you are in; the step keeps those to you and to --team.
+    gh api graphql -f query="${QUERY}" -F wantReviews="${want_reviews}" -F wantIssues="${want_issues}" \
+        -f reviews="is:open is:pr draft:false archived:false review-requested:${me}${scope} sort:updated-desc" \
+        -f issues="is:issue archived:false assignee:${me}${scope} sort:updated-desc" 2>"${work}/error" \
+        | jq -c --arg me "${me}" --arg now "$1" --argjson teams "${teams}" --argjson memory "${memory}" "${STEP}" \
+            2>>"${work}/error"
+}
+
+# look searches once, and ends the command if there is something to print. The first search only records.
+look() {
+    local result events
+    result="$(search "$(jq -nr 'now | floor | todate')")" && [[ -n "${result}" ]] || return 1
+    memory="$(jq -c .memory <<<"${result}")"
+    printf '%s\n' "${memory}" >"${work}/memory"
+    mv "${work}/memory" "${memory_file}"
+    events="$(jq -c '.events[]' <<<"${result}")"
+    if [[ -n "${events}" ]]; then
+        printf '%s\n' "${events}"
+        exit 0
+    fi
+}
+
+owner="" teams="[]" timeout=0 fresh=false want_reviews=true want_issues=true
+while (($# > 0)); do
+    case "$1" in
+        -h | --help) usage && exit 0 ;;
+        --fresh)
+            fresh=true
+            shift
+            continue
+            ;;
+        --only)
+            case "${2:-}" in
+                reviews) want_issues=false ;;
+                issues) want_reviews=false ;;
+                *) fail "--only takes reviews or issues" ;;
+            esac
+            ;;
+        --owner)
+            [[ "${2:-}" =~ ^[A-Za-z0-9-]+$ ]] || fail "--owner takes a user or organization"
+            owner="$2"
+            ;;
+        --team)
+            [[ "${2:-}" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || fail "--team takes org/slug"
+            teams="$(jq -c --arg team "$2" '. + [$team]' <<<"${teams}")"
+            ;;
+        --timeout)
+            [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || fail "--timeout takes a number of seconds"
+            timeout="$2"
+            ;;
+        *) fail "unknown argument: $1" ;;
+    esac
+    shift 2
+done
+[[ "${want_reviews}${want_issues}" != falsefalse ]] || fail "--only can be given once"
+
+me="$(gh api user --jq .login)" || fail "run gh auth login first"
+state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/gh-inbox-listen"
+mkdir -p "${state_dir}"
+# Runs that look for different things keep separate memories.
+memory_file="${state_dir}/$(cksum <<<"${me} ${want_reviews} ${want_issues} ${owner} ${teams}" | cut -d ' ' -f 1).json"
+work="$(mktemp -d "${state_dir}/run.XXXXXX")"
+trap 'rm -rf "${work}"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+memory=null
+if [[ "${fresh}" == false && -s "${memory_file}" ]]; then
+    memory="$(jq -c . "${memory_file}" 2>/dev/null)" || memory=null
+fi
+look || fail "cannot search GitHub: $(head -n 1 "${work}/error")"
+
+deadline=0 failures=0
+((timeout == 0)) || deadline=$((SECONDS + timeout))
+while ((deadline == 0 || SECONDS < deadline)); do
+    wait_for="${check_every}"
+    if ((deadline > 0 && deadline - SECONDS < wait_for)); then wait_for=$((deadline - SECONDS)); fi
+    sleep "${wait_for}"
+    if look; then
+        failures=0
+    else
+        failures=$((failures + 1))
+        ((failures < max_failures)) || fail "cannot search GitHub: $(head -n 1 "${work}/error")"
+    fi
+done
+exit 8

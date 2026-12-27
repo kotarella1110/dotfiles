@@ -1,0 +1,281 @@
+#!/usr/bin/env bash
+# gh-pr-listen: wait for something to happen on a pull request, print it as JSON lines, and exit.
+#
+# Made for coding agents that resume when a background command exits. Run it again to wait for the next thing: it
+# continues from where it stopped, so nothing that happens in between is lost.
+#
+# `gh event listen` (GitHub Event Streams, in preview) wakes it at once where the account has access. Otherwise it
+# checks every few seconds. Events only say that something changed, so what is printed always comes from reading the
+# pull request, which works the same way in both cases.
+#
+# Requires gh and jq. Instant wake-ups need gh 2.105.0 or later.
+set -euo pipefail
+
+check_every=15        # seconds between checks without event streams
+check_every_stream=60 # the same with them; comments on the conversation tab send no event
+max_failures=20       # give up after this many failed reads in a row
+
+usage() {
+    cat <<'EOF'
+Wait for activity on a pull request, print it as JSON lines, and exit.
+
+USAGE
+  gh-pr-listen <url | owner/repo#number> [flags]
+
+FLAGS
+  --timeout seconds   Exit with status 8 after this long (default: wait forever)
+  --fresh             Forget where the last run stopped, and start from now
+
+OUTPUT
+  One JSON object per line, with "type" and, where they apply, "by", "at", "url" and "state":
+    comment     a comment on the conversation tab
+    review      a review or a review comment; state is approved, changes_requested, commented or dismissed
+    push        the head commit changed
+    checks      all checks of the head commit finished; state is success or failure, "failed" names the failures
+    conflict    the branch conflicts with its base
+    state       merged, closed, reopened, ready_for_review, draft or auto_merge
+  What you do yourself is left out, except merging and closing.
+
+EXIT STATUS
+  0 activity, 1 error, 8 timeout
+EOF
+}
+
+fail() {
+    printf 'gh-pr-listen: %s\n' "$1" >&2
+    exit 1
+}
+
+# shellcheck disable=SC2016 # GraphQL variables
+QUERY='query ($owner: String!, $name: String!, $number: Int!, $since: DateTime) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      url
+      state
+      mergeable
+      closedAt
+      mergedBy { login }
+      timelineItems(last: 100, since: $since, itemTypes: [
+        ISSUE_COMMENT, PULL_REQUEST_REVIEW, REOPENED_EVENT,
+        READY_FOR_REVIEW_EVENT, CONVERT_TO_DRAFT_EVENT, AUTO_MERGE_ENABLED_EVENT
+      ]) {
+        nodes {
+          __typename
+          ... on Node { id }
+          ... on IssueComment { createdAt url author { login } }
+          ... on PullRequestReview { submittedAt url reviewState: state author { login } }
+          ... on ReopenedEvent { createdAt actor { login } }
+          ... on ReadyForReviewEvent { createdAt actor { login } }
+          ... on ConvertToDraftEvent { createdAt actor { login } }
+          ... on AutoMergeEnabledEvent { createdAt actor { login } }
+        }
+      }
+      headRef: commits(last: 1) {
+        nodes {
+          commit {
+            oid
+            url
+            author { user { login } }
+            statusCheckRollup {
+              state
+              contexts(last: 100) {
+                nodes {
+                  ... on CheckRun { name conclusion completedAt }
+                  ... on StatusContext { context contextState: state createdAt }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}'
+
+# A pure step: (memory, pull request) -> { events, memory, open }. Without a memory it only records what is there.
+# shellcheck disable=SC2016 # jq variables
+STEP='
+def login: if . == null then "ghost" else .login end;
+def mine: ascii_downcase == ($me | ascii_downcase);
+.data.repository.pullRequest as $pr
+| ($pr.headRef.nodes[0].commit) as $head
+| ($memory == null) as $first
+| ($memory // { seen: [], conflict: false }) as $m
+| ($m.seen[-1].at // null | if . then fromdate - 600 | todate else "" end) as $from
+
+| [ $pr.timelineItems.nodes[]
+    | { id, by: ((.author // .actor) | login), at: (.submittedAt // .createdAt) } as $item
+    | select($item.at != null and $item.at >= $from)
+    | $item + (
+        if .__typename == "IssueComment" then { type: "comment", url }
+        elif .__typename == "PullRequestReview" then { type: "review", state: (.reviewState | ascii_downcase), url }
+        else { type: "state", url: $pr.url, state: {
+            ReopenedEvent: "reopened", ReadyForReviewEvent: "ready_for_review",
+            ConvertToDraftEvent: "draft", AutoMergeEnabledEvent: "auto_merge" }[.__typename] }
+        end) ] as $timeline
+
+| ($head.statusCheckRollup // {}) as $rollup
+| [ $rollup.contexts.nodes[]? ] as $contexts
+| ([ $contexts[] | .completedAt // .createdAt // empty ] | max) as $checked_at
+| (if $rollup.state | IN("SUCCESS", "FAILURE", "ERROR")
+   then "\($head.oid) \($rollup.state) \($checked_at)" else $m.checks end) as $checks
+
+| ({ MERGEABLE: false, CONFLICTING: true }[$pr.mergeable] | if . == null then $m.conflict else . end) as $conflict
+
+| { open: ($pr.state == "OPEN"),
+    memory: {
+      seen: (([ $timeline[] | { id, at } ] + $m.seen) | unique_by(.id) | sort_by(.at) | .[-200:]),
+      head: $head.oid, checks: $checks, conflict: $conflict },
+    events: (if $first then [] else
+      ([ $m.seen[].id ]) as $seen
+      | [ ($timeline[] | select((.id | IN($seen[]) | not) and (.by | mine | not)) | del(.id)),
+          ( ($head.author.user | login) as $by
+            | select($head.oid != $m.head and ($by | mine | not))
+            | { type: "push", by: $by, url: $head.url } ),
+          ( select($checks != $m.checks)
+            | [ $contexts[]
+                | select((.conclusion // .contextState // "")
+                    | IN("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"))
+                | .name // .context ] as $failed
+            | { type: "checks", at: $checked_at, url: "\($pr.url)/checks",
+                state: (if $rollup.state == "SUCCESS" then "success" else "failure" end) }
+              + (if $failed == [] then {} else { failed: $failed } end) ),
+          ( select($conflict and ($m.conflict | not) and $pr.state == "OPEN") | { type: "conflict", url: $pr.url } ),
+          ( select($pr.state != "OPEN")
+            | { type: "state", state: ($pr.state | ascii_downcase), at: $pr.closedAt, url: $pr.url }
+              + (if $pr.mergedBy then { by: $pr.mergedBy.login } else {} end) )
+        ]
+      end) }'
+
+# read_pull prints the result of one step.
+read_pull() {
+    local since args=()
+    # Look back a little further than the newest known item, since items can show up slightly out of order.
+    since="$(jq -r '(.seen[-1].at // empty) | fromdate - 600 | todate' <<<"${memory}")" || since=""
+    [[ -z "${since}" ]] || args=(-f since="${since}")
+    gh api graphql -f owner="${owner}" -f name="${name}" -F number="${number}" ${args[@]+"${args[@]}"} \
+        -f query="${QUERY}" 2>"${work}/error" \
+        | jq -c --arg me "${me}" --argjson memory "${memory}" "${STEP}" 2>>"${work}/error"
+}
+
+remember() {
+    printf '%s\n' "${memory}" >"${work}/memory"
+    mv "${work}/memory" "${memory_file}"
+}
+
+# look reads once, and ends the command if there is something to print.
+failures=0
+look() {
+    local result events
+    if ! result="$(read_pull)" || [[ -z "${result}" ]]; then
+        failures=$((failures + 1))
+        ((failures < max_failures)) || fail "cannot read the pull request: $(head -n 1 "${work}/error")"
+        return 0
+    fi
+    failures=0
+    memory="$(jq -c .memory <<<"${result}")"
+    events="$(jq -c '.events[]' <<<"${result}")"
+    if [[ "$(jq .open <<<"${result}")" == true ]]; then
+        remember
+    else
+        rm -f "${memory_file}"
+    fi
+    if [[ -n "${events}" ]]; then
+        printf '%s\n' "${events}"
+        exit 0
+    fi
+}
+
+# Every line the stream prints is a reason to look: an event, or a notice that it attached again after a gap.
+open_stream() {
+    mkfifo "${work}/stream"
+    gh event listen --follow --resource "https://github.com/${owner}/${name}/pull/${number}" \
+        --event com.github.pull_request.review.submitted.v1 \
+        --event com.github.pull_request.state.changed.v1 \
+        --event com.github.pull_request.head.changed.v1 \
+        --event com.github.pull_request.merge_conflict.v1 \
+        --event com.github.pull_request.check_suite.status.changed.v1 \
+        >"${work}/stream" 2>&1 &
+    stream=$!
+    exec 3<"${work}/stream"
+}
+
+# pause waits until the next look is due.
+pause() {
+    local limit="$1"
+    if ((deadline > 0 && deadline - SECONDS < limit)); then limit=$((deadline - SECONDS)); fi
+    ((limit > 0)) || limit=1
+    if [[ -z "${stream}" ]]; then
+        sleep "${limit}"
+    elif IFS= read -r -t "${limit}" <&3; then
+        while IFS= read -r -t 1 <&3; do :; done # one look answers a burst of events
+    elif ! kill -0 "${stream}" 2>/dev/null; then
+        # No access, an old gh, or a stream that ended for good.
+        printf 'gh-pr-listen: no event stream, checking every %s seconds\n' "${check_every}" >&2
+        stream=""
+    fi
+}
+
+# shellcheck disable=SC2329 # called by the trap
+cleanup() {
+    [[ -z "${stream}" ]] || kill "${stream}" 2>/dev/null || true
+    rm -rf "${work}"
+}
+
+target="" timeout=0 fresh=false
+while (($# > 0)); do
+    case "$1" in
+        -h | --help) usage && exit 0 ;;
+        --fresh) fresh=true ;;
+        --timeout)
+            [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || fail "--timeout takes a number of seconds"
+            timeout="$2"
+            shift
+            ;;
+        -*) fail "unknown flag: $1" ;;
+        *)
+            [[ -z "${target}" ]] || fail "only one pull request can be given"
+            target="$1"
+            ;;
+    esac
+    shift
+done
+if [[ "${target}" =~ ^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)/pull/([0-9]+)(/.*)?$ ]] \
+    || [[ "${target}" =~ ^([A-Za-z0-9-]+)/([A-Za-z0-9._-]+)#([0-9]+)$ ]]; then
+    owner="${BASH_REMATCH[1]}" name="${BASH_REMATCH[2]}" number="${BASH_REMATCH[3]}"
+else
+    usage >&2
+    exit 1
+fi
+
+me="$(gh api user --jq .login)" || fail "run gh auth login first"
+state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/gh-pr-listen"
+memory_file="${state_dir}/${owner}_${name}_${number}.json"
+mkdir -p "${state_dir}"
+work="$(mktemp -d "${state_dir}/run.XXXXXX")"
+stream=""
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+memory=null
+if [[ "${fresh}" == false && -s "${memory_file}" ]]; then
+    memory="$(jq -c . "${memory_file}" 2>/dev/null)" || memory=null
+fi
+if [[ "${memory}" == null ]]; then
+    result="$(read_pull)" || fail "cannot read the pull request: $(head -n 1 "${work}/error")"
+    [[ "$(jq .open <<<"${result}")" == true ]] || fail "the pull request is not open"
+    memory="$(jq -c .memory <<<"${result}")"
+    remember
+else
+    look
+fi
+
+deadline=0
+((timeout == 0)) || deadline=$((SECONDS + timeout))
+open_stream
+while ((deadline == 0 || SECONDS < deadline)); do
+    if [[ -n "${stream}" ]]; then pause "${check_every_stream}"; else pause "${check_every}"; fi
+    look
+done
+exit 8
