@@ -2,7 +2,7 @@
   "mcpServers": {
     "nixos": {
       "command": "uvx",
-      "args": ["mcp-nixos==3.0.2"]
+      "args": ["mcp-nixos==3.2.0"]
     }
   }
 }
