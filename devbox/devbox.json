@@ -35,7 +35,7 @@
     "worktrunk@latest",
     "yamllint@latest",
     "ssm-session-manager-plugin@latest",
-    "ngrok@latest",
+    "ngrok@2.3.40",
     "google-cloud-sdk@latest",
     "aws-vault@latest",
     "cargo-edit@latest",

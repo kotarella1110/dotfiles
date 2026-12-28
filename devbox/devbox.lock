@@ -1067,41 +1067,21 @@
         }
       }
     },
-    "ngrok@latest": {
-      "last_modified": "2026-12-24T13:03:40Z",
-      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2#ngrok",
+    "ngrok@2.3.40": {
+      "last_modified": "2022-06-02T17:14:19Z",
+      "resolved": "github:NixOS/nixpkgs/059530fbdb1a2e0f78e896a93d6b6da5999485d9#ngrok",
       "source": "devbox-search",
-      "version": "3.39.13",
+      "version": "2.3.40",
       "systems": {
-        "aarch64-darwin": {
-          "outputs": [
-            {
-              "name": "out",
-              "path": "/nix/store/n5ndn9dgmrj3110flkhb47agj2l5nfin-ngrok-3.39.13",
-              "default": true
-            }
-          ],
-          "store_path": "/nix/store/n5ndn9dgmrj3110flkhb47agj2l5nfin-ngrok-3.39.13"
-        },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/667i4cb46ll2wx4q9nz2qz7dgnsbfiw0-ngrok-3.39.13",
+              "path": "/nix/store/n9h13b8kl6j6yah9kzxn8vrnv6v8hkj5-ngrok-2.3.40",
               "default": true
             }
           ],
-          "store_path": "/nix/store/667i4cb46ll2wx4q9nz2qz7dgnsbfiw0-ngrok-3.39.13"
-        },
-        "x86_64-linux": {
-          "outputs": [
-            {
-              "name": "out",
-              "path": "/nix/store/i62b0dyw8wd987yfyq0bdm5ij0l33jcm-ngrok-3.39.13",
-              "default": true
-            }
-          ],
-          "store_path": "/nix/store/i62b0dyw8wd987yfyq0bdm5ij0l33jcm-ngrok-3.39.13"
+          "store_path": "/nix/store/n9h13b8kl6j6yah9kzxn8vrnv6v8hkj5-ngrok-2.3.40"
         }
       }
     },
