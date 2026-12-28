@@ -45,5 +45,13 @@
       matchStrings: ['"(?<depName>[A-Za-z0-9_.-]+)==(?<currentValue>[^"]+)"'],
       datasourceTemplate: 'pypi',
     },
+    {
+      customType: 'regex',
+      description: 'herdr plugins pinned to the commit of a release tag',
+      managerFilePatterns: ['/^nix/home/tools/herdr\\.nix$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) version=(?<currentValue>\\S+)\\s+rev = "(?<currentDigest>[0-9a-f]{40})";',
+      ],
+    },
   ],
 }
