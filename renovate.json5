@@ -29,6 +29,13 @@
       matchUpdateTypes: ['major', 'minor', 'patch', 'digest', 'pin', 'pinDigest'],
       enabled: false,
     },
+    {
+      // Packages stay at @latest and move with lockFileMaintenance. Renovate would pin each one instead, and its devbox
+      // datasource orders versions badly enough to propose downgrades such as ffmpeg 9.1 to 4.4.3.
+      matchManagers: ['devbox'],
+      matchUpdateTypes: ['major', 'minor', 'patch', 'digest', 'pin', 'pinDigest'],
+      enabled: false,
+    },
   ],
   customManagers: [
     {
