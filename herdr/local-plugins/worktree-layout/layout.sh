@@ -29,6 +29,14 @@ dir=$(field '.data.worktree.path // empty')
 workspace=$(field '.data.workspace.workspace_id // empty')
 [ -d "$dir" ] && [ -n "$workspace" ] || { log "worktree の情報を読めません"; exit 1; }
 
+# A teammate of herdr-claude-code-agent-teams moves into the first pane, so no Claude Code is started there.
+# Checked before the layout: the plugin drops the marker once the teammate has moved in.
+# A marker older than 10 minutes is left over from a teammate that never started.
+state_home=${XDG_STATE_HOME:-}
+case $state_home in /*) ;; *) state_home="$HOME/.local/state" ;; esac
+reserved="$state_home/herdr-claude-code-agent-teams/reserved-worktrees/$(printf '%s' "$dir" | tr '/' '%')"
+reserved_for_teammate=$(find "$reserved" -mmin -10 2>/dev/null)
+
 # 最初からある 1 つのペインを Claude Code 用にする
 main=$("$herdr" pane list --workspace "$workspace" | jq -r '.result.panes[0].pane_id // empty')
 [ -n "$main" ] || { log "$workspace のペインが見つかりません"; exit 1; }
@@ -38,6 +46,11 @@ main=$("$herdr" pane list --workspace "$workspace" | jq -r '.result.panes[0].pan
 "$herdr" plugin pane open --plugin persiyanov.reviewr --entrypoint pane --placement split \
   --target-pane "$main" --direction right --cwd "$dir" --no-focus >/dev/null \
   || log "reviewr を開けませんでした (未インストール?)"
+
+if [ -n "$reserved_for_teammate" ]; then
+  log "$dir は herdr-claude-code-agent-teams の teammate 用なので、Claude Code を起動しません"
+  exit 0
+fi
 
 # この worktree での会話が残っていれば続きから始める
 set --

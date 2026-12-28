@@ -51,7 +51,7 @@ test -n "${HERDR_CLAUDE_CODE_AGENT_TEAMS_STATE:-}"     # Agent teams のリー�
 
 ## 4. teammate として起動する（リーダーのとき）
 
-teammate とはメッセージでやり取りでき、画面を読み取らずに報告を受け取れる。teammate は作業を終えても、文脈を持ったまま続きの依頼に備えてペインで待機し続ける。ユーザーがチームの解散を求めるか、セッションが終わるまで、作業が済んだというだけで teammate を止めない。止めるとペインが閉じる。ユーザーが teammate のペインで直接指示した内容（レビューの指摘など）は、teammate がメッセージで知らせてくるので、チームの作業として把握する。
+teammate とはメッセージでやり取りでき、画面を読み取らずに報告を受け取れる。teammate は作業を終えても、文脈を持ったまま続きの依頼に備えてペインで待機し続ける。ユーザーがチームの解散を求めるか、セッションが終わるまで、作業が済んだというだけで teammate を止めない。止めるとペインが閉じる（`--worktree` の teammate は worktree も消えうる）。ユーザーが teammate のペインで直接指示した内容（レビューの指摘など）は、teammate がメッセージで知らせてくるので、チームの作業として把握する。
 
 Agent tool を呼ぶときは、毎回 `name` と `model` を付ける。`name` が無いと teammate にならず、ペインにも出ない普通のバックグラウンドのサブエージェントになる。`subagent_type` は付けない（付けた起動で teammate になるかは確かめていない）。
 
@@ -60,12 +60,18 @@ Agent tool を呼ぶときは、毎回 `name` と `model` を付ける。`name` 
 ```bash
 teams=$(readlink -f "$HERDR_CLAUDE_CODE_AGENT_TEAMS_STATE/bin/tmux")
 "$teams" route <teammate 名> <ディレクトリの絶対パス>
+# teammate 専用の worktree を作って、そこで動かすとき
+"$teams" route <teammate 名> --worktree <リポジトリの絶対パス> [--branch <ブランチ>] [--base <ref>]
 ```
 
+- `--worktree` は `herdr worktree create` で worktree を作り、teammate をその workspace の最初のペインで動かす。workspace の名前は `<自分の workspace>/<teammate 名>` になる。`--branch` を省くと teammate 名がブランチ名になる
+- teammate を止めると worktree と workspace を消す（ブランチは残る）。コミットしていない変更、どのリモートにも無いコミット、開いた PR、ほかのエージェントがあるとき、それらを確かめられないときは残し、理由を通知に出す
+- worktree を自分で `git worktree add` しない。`route --worktree` が `usage:` を返したらプラグインが古いので、ユーザーに伝える
+- `route --worktree` の後で teammate を起動しなかったら、作った worktree のパスをユーザーに伝える
 - 名前はリポジトリ名（worktree ならトピック名）にする。自分の cwd の中か隣にある同名の git リポジトリは、登録しなくても振り分けられる
 - 登録しないと teammate は自分と同じ cwd で起動し、別リポジトリの CLAUDE.md とスキルを読まない
 - モデルは Agent tool の `model` 引数で渡す（6 の表はユーザーの指定として扱う）。`--advisor` は teammate に渡せないので、実装役は sonnet にし、方針の判断は自分が受け持つ
-- teammate の配置は Claude Code が決める（リーダーの右に並ぶ）。`references/layout.md` の配置表は適用しない
+- teammate の配置は Claude Code が決める（リーダーの右に並ぶ。`--worktree` の teammate は worktree の workspace に移る）。`references/layout.md` の配置表は適用しない
 - teammate のペインがフォルダの信頼確認で止まったら、ユーザーに答えてもらう
 
 ## 5. `herdr agent start` で起動する
@@ -159,7 +165,7 @@ herdr agent read <同じ target> --source recent-unwrapped --lines 120
 - 別 workspace の相手に、確認なしで作業を依頼する
 - workspace を伏せたままエージェント一覧を報告する
 - 依頼先が居ないときに、別 workspace の相手で代替する
-- 別 workspace に pane を足す、worktree を切る、別リポジトリで自分が作業を始める（ユーザーの依頼がある時を除く）
+- 別 workspace に pane を足す、worktree を切る、別リポジトリで自分が作業を始める（ユーザーの依頼がある時を除く。チームでの作業を頼まれたリーダーが、teammate に `route --worktree` で worktree を用意するのは依頼に含む）
 - 自分で割る pane を配置表の外に置く。Agent teams の teammate は Claude Code が並べるので対象外
 - 自分が作っていない pane / tab / workspace を閉じる
 - `herdr server stop` を実行する（セッション全体とその中のプロセスが落ちる）
