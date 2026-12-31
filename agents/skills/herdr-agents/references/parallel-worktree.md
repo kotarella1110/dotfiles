@@ -4,16 +4,14 @@
 
 ## リーダーのとき
 
-`git worktree add` で worktree を作り、SKILL.md の「teammate として起動する」の `route` でその worktree に向けた teammate をワーカーにする。herdr の workspace は増えない。
+SKILL.md の「teammate として起動する」の `route --worktree` で、teammate ごとに worktree を作る。herdr がリポジトリの workspace の下に worktree の workspace を開き、teammate はそこで動く。
 
 ```bash
-dir="$HOME/.herdr/worktrees/<repo>-<topic>"
-git worktree add "$dir" -b feat/<topic> main
 teams=$(readlink -f "$HERDR_CLAUDE_CODE_AGENT_TEAMS_STATE/bin/tmux")
-"$teams" route <topic> "$dir"
+"$teams" route <topic> --worktree <リポジトリの絶対パス> --branch feat/<topic> --base origin/main
 ```
 
-登録した `<topic>` の名前で Agent tool から teammate を起動し、メッセージで依頼する。
+登録した `<topic>` の名前で Agent tool から teammate を起動し、メッセージで依頼する。teammate を止めると、失うものが無ければプラグインが worktree を消す。残したときは理由が通知に出る。
 
 ## リーダーでないとき
 
@@ -26,4 +24,4 @@ herdr worktree create --branch feat/<topic> --base main --label <topic>
 ## どちらでも
 
 - ワーカーへの依頼文には完了条件（テストが通る、コミットまでする等）と、触ってよい範囲を必ず含める
-- worktree の削除とブランチの push はユーザーの指示がある時だけ行う
+- ブランチの push と worktree の削除（プラグインが残したものを含む）は、ユーザーの指示がある時だけ行う
